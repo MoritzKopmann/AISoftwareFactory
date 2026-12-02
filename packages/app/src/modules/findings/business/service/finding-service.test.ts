@@ -95,6 +95,20 @@ describe('FindingService', () => {
       ]);
       expect(await Promise.all(statesAtEmit)).toEqual(['open']);
     });
+
+    it('should emit finding.changed with no ticket number when the request has none', async () => {
+      const finding = await findingService.report({
+        projectId: 'moritz/aisf',
+        runId: 'run-1',
+        kind: 'bug',
+        location: 'a.ts:1',
+        summary: 's',
+      });
+
+      expect(events.emittedEvents).toStrictEqual([
+        { name: 'finding.changed', payload: { projectId: 'moritz/aisf', findingId: finding.id } },
+      ]);
+    });
   });
 
   describe('list', () => {

@@ -227,4 +227,101 @@ describe('migrations', () => {
 
     expect(insertResult.changes).toBe(1);
   });
+
+  it('should keep every column of an existing finding when migration 15 runs', () => {
+    const olderDatabase = openDatabase(':memory:');
+    runMigrations(
+      olderDatabase,
+      migrations.filter(({ version }) => version <= 14),
+    );
+    olderDatabase
+      .prepare(
+        `INSERT INTO findings (
+           id,
+           project_id,
+           ticket_number,
+           run_id,
+           kind,
+           location,
+           summary,
+           state,
+           created_ticket_number,
+           reported_at,
+           resolved_at
+         )
+         VALUES (7, 'moritz/aisf', 141, 'r1', 'bug', 'a.ts:1', 's', 'ticketed', 207, '2026-10-06T10:00:00.000Z', '2026-10-06T10:01:00.000Z')`,
+      )
+      .run();
+    const selectFindings = `
+      SELECT *
+      FROM findings
+    `;
+    const rowBeforeMigration = olderDatabase.prepare(selectFindings).get();
+
+    runMigrations(
+      olderDatabase,
+      migrations.filter(({ version }) => version <= 15),
+    );
+
+    expect(olderDatabase.prepare(selectFindings).get()).toEqual(rowBeforeMigration);
+    olderDatabase.close();
+  });
+
+  it('should give a finding with no ticket a greater id when migration 15 has run on older rows', () => {
+    const olderFindingId = 7;
+    const olderDatabase = openDatabase(':memory:');
+    runMigrations(
+      olderDatabase,
+      migrations.filter(({ version }) => version <= 14),
+    );
+    olderDatabase
+      .prepare(
+        `INSERT INTO findings (
+           id,
+           project_id,
+           ticket_number,
+           run_id,
+           kind,
+           location,
+           summary,
+           state,
+           reported_at
+         )
+         VALUES (?, 'moritz/aisf', 141, 'r1', 'bug', 'a.ts:1', 's', 'open', '2026-10-06T10:00:00.000Z')`,
+      )
+      .run(olderFindingId);
+    runMigrations(olderDatabase, migrations);
+
+    const insertResult = olderDatabase
+      .prepare(
+        `INSERT INTO findings (
+           project_id,
+           ticket_number,
+           run_id,
+           kind,
+           location,
+           summary,
+           state,
+           reported_at
+         )
+         VALUES ('moritz/aisf', NULL, 'r2', 'bug', 'a.ts:1', 's', 'open', '2026-10-06T10:02:00.000Z')`,
+      )
+      .run();
+
+    expect(insertResult.changes).toBe(1);
+    expect(Number(insertResult.lastInsertRowid)).toBeGreaterThan(olderFindingId);
+    olderDatabase.close();
+  });
+
+  it('should keep the findings index on project and ticket when migration 15 has run', () => {
+    const indexes = database
+      .prepare('PRAGMA index_list(findings)')
+      .all() as unknown as ReadonlyArray<{ readonly name: string }>;
+    const columns = database
+      .prepare('PRAGMA index_info(findings_by_project_and_ticket)')
+      .all() as unknown as ReadonlyArray<{ readonly name: string }>;
+
+    expect(indexes.map(({ name }) => name)).toContain('findings_by_project_and_ticket');
+    expect(columns.map(({ name }) => name)).toEqual(['project_id', 'ticket_number']);
+  });
 });

@@ -1,5 +1,5 @@
 import type { Clock } from '../../../../shared/clock/clock.js';
-import type { EventPublisher } from '../../../../shared/event-bus.js';
+import type { DomainEvents, EventPublisher } from '../../../../shared/event-bus.js';
 import { describeFindingIssue } from '../domain/functions/describe-finding-issue.js';
 import type { Finding, FindingKind } from '../domain/types/finding.js';
 import { FindingNotFoundError } from '../errors/finding-not-found-error.js';
@@ -10,7 +10,7 @@ import type { TicketPort } from '../port/ticket/ticket-port.js';
 
 export type ReportFindingRequest = {
   readonly projectId: string;
-  readonly ticketNumber: number;
+  readonly ticketNumber?: number;
   readonly runId: string;
   readonly kind: FindingKind;
   readonly location: string;
@@ -31,11 +31,7 @@ export class FindingService {
   async report(request: ReportFindingRequest): Promise<Finding> {
     const { findingRepository, events, clock } = this.dependencies;
     const finding = await findingRepository.insert({ ...request, reportedAt: clock.now() });
-    events.emit('finding.changed', {
-      projectId: finding.projectId,
-      ticketNumber: finding.ticketNumber,
-      findingId: finding.id,
-    });
+    events.emit('finding.changed', toFindingChanged(finding));
     return finding;
   }
 
@@ -57,11 +53,7 @@ export class FindingService {
       throw new FindingNotOpenError(`Finding ${findingId} is already ${finding.state}`);
     }
 
-    events.emit('finding.changed', {
-      projectId,
-      ticketNumber: finding.ticketNumber,
-      findingId,
-    });
+    events.emit('finding.changed', toFindingChanged(finding));
     return { ...finding, state: 'dismissed', resolvedAt };
   }
 
@@ -81,12 +73,7 @@ export class FindingService {
       throw new FindingNotOpenError(`Finding ${findingId} is not open`);
     }
 
-    const announce = (): void =>
-      events.emit('finding.changed', {
-        projectId,
-        ticketNumber: finding.ticketNumber,
-        findingId,
-      });
+    const announce = (): void => events.emit('finding.changed', toFindingChanged(finding));
     announce();
 
     let createdTicketNumber: number;
@@ -106,4 +93,12 @@ export class FindingService {
     announce();
     return { ...finding, state: 'ticketed', createdTicketNumber, resolvedAt };
   }
+}
+
+function toFindingChanged(finding: Finding): DomainEvents['finding.changed'] {
+  return {
+    projectId: finding.projectId,
+    ...(finding.ticketNumber === undefined ? {} : { ticketNumber: finding.ticketNumber }),
+    findingId: finding.id,
+  };
 }

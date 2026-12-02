@@ -270,4 +270,54 @@ export const migrations: ReadonlyArray<Migration> = [
         WHERE ticket_number IS NULL AND state = 'running';
     `,
   },
+  {
+    version: 15,
+    name: 'findings-nullable-ticket',
+    // SQLite cannot drop NOT NULL from a column, so the table is rebuilt.
+    sql: `
+      CREATE TABLE findings_rebuilt (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        project_id TEXT NOT NULL,
+        ticket_number INTEGER,
+        run_id TEXT NOT NULL,
+        kind TEXT NOT NULL,
+        location TEXT NOT NULL,
+        summary TEXT NOT NULL,
+        state TEXT NOT NULL,
+        created_ticket_number INTEGER,
+        reported_at TEXT NOT NULL,
+        resolved_at TEXT
+      );
+      INSERT INTO findings_rebuilt (
+        id,
+        project_id,
+        ticket_number,
+        run_id,
+        kind,
+        location,
+        summary,
+        state,
+        created_ticket_number,
+        reported_at,
+        resolved_at
+      )
+      SELECT
+        id,
+        project_id,
+        ticket_number,
+        run_id,
+        kind,
+        location,
+        summary,
+        state,
+        created_ticket_number,
+        reported_at,
+        resolved_at
+      FROM findings;
+      DROP TABLE findings;
+      ALTER TABLE findings_rebuilt RENAME TO findings;
+      CREATE INDEX findings_by_project_and_ticket
+        ON findings (project_id, ticket_number);
+    `,
+  },
 ];

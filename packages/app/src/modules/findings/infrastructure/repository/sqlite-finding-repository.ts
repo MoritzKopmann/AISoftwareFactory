@@ -8,7 +8,7 @@ import type {
 type FindingRow = {
   readonly id: number;
   readonly project_id: string;
-  readonly ticket_number: number;
+  readonly ticket_number: number | null;
   readonly run_id: string;
   readonly kind: string;
   readonly location: string;
@@ -39,7 +39,7 @@ function toFinding(row: FindingRow): Finding {
   return {
     id: row.id,
     projectId: row.project_id,
-    ticketNumber: row.ticket_number,
+    ...(row.ticket_number === null ? {} : { ticketNumber: row.ticket_number }),
     runId: row.run_id,
     kind: row.kind as FindingKind,
     location: row.location,
@@ -75,7 +75,7 @@ export class SqliteFindingRepository implements FindingRepository {
       )
       .run(
         newFinding.projectId,
-        newFinding.ticketNumber,
+        newFinding.ticketNumber ?? null,
         newFinding.runId,
         newFinding.kind,
         newFinding.location,

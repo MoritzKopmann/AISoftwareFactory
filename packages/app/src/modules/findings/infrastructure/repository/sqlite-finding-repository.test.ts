@@ -9,15 +9,16 @@ import { migrations } from '../../../../shared/db/migrations.js';
 import { openDatabase } from '../../../../shared/db/open-database.js';
 import { runMigrations } from '../../../../shared/db/run-migrations.js';
 
-const newFinding: NewFinding = {
+const ticketlessFinding: NewFinding = {
   projectId: 'moritz/aisf',
-  ticketNumber: 141,
   runId: 'run-1',
   kind: 'bug',
   location: 'src/a.ts:12',
   summary: 'Loop never ends',
   reportedAt: '2026-09-29T10:00:00.000Z',
 };
+
+const newFinding: NewFinding = { ...ticketlessFinding, ticketNumber: 141 };
 
 describe('SqliteFindingRepository', () => {
   let homeDirectory: string;
@@ -49,6 +50,16 @@ describe('SqliteFindingRepository', () => {
       const second = await repository.insert(newFinding);
 
       expect(second.id).toBe(first.id + 1);
+    });
+
+    it('should leave the ticket number out when a finding with no ticket is read back', async () => {
+      const finding = await repository.insert(ticketlessFinding);
+
+      expect(await repository.findById(finding.id)).toStrictEqual({
+        ...ticketlessFinding,
+        id: finding.id,
+        state: 'open',
+      });
     });
   });
 

@@ -8,9 +8,15 @@ export function describeFindingIssue(finding: Finding): FindingIssue {
       `Kind: ${finding.kind}`,
       `Location: \`${finding.location}\``,
       '',
-      `Found while implementing #${finding.ticketNumber}`,
+      describeProvenance(finding.ticketNumber),
     ].join('\n'),
   };
 
   return finding.kind === 'bug' ? { ...issue, types: ['bug'] } : issue;
+}
+
+function describeProvenance(ticketNumber: number | undefined): string {
+  return ticketNumber === undefined
+    ? 'Found while running the app'
+    : `Found while implementing #${ticketNumber}`;
 }
