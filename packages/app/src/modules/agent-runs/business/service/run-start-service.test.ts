@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import type { SDKMessage } from '@anthropic-ai/claude-agent-sdk';
 import { describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
-import type { AgentTool } from '../../../../shared/agent-tools.js';
+import type { AgentTool, AgentToolContext } from '../../../../shared/agent-tools.js';
 import { FakeClock } from '../../../../shared/testing/fake-clock.js';
 import { FakeEventPublisher } from '../../../../shared/testing/fake-event-publisher.js';
 import type { TicketStatus } from '../../../../shared/ticket-status/ticket-status.js';
@@ -24,9 +24,11 @@ import {
 import { buildCheckpointResumePrompt } from '../domain/functions/build-checkpoint-resume-prompt.js';
 import type { RunAnswer } from '../domain/types/run-answer.js';
 import type { RunEnding } from '../domain/types/run-ending.js';
+import type { RunTarget } from '../domain/types/run-target.js';
 import type { RunWait } from '../domain/types/run-wait.js';
 import type { Run } from '../domain/types/run.js';
 import type { SessionEvent } from '../domain/types/session-event.js';
+import type { StartApplicationRequest } from '../domain/types/start-application-request.js';
 import type { StartRunRequest } from '../domain/types/start-run-request.js';
 import { RunAlreadyActiveError } from '../errors/run-already-active-error.js';
 import { RunNotResumableError } from '../errors/run-not-resumable-error.js';
@@ -844,6 +846,284 @@ describe('RunStartService', () => {
     });
   });
 
+  describe('startApplication', () => {
+    const request: StartApplicationRequest = { projectId: 'acme/shop' };
+    const shopTarget: RunTarget = { checkoutPath: '/c/shop', repositoryName: 'shop' };
+
+    function buildApplicationSubject(options: BuildOptions = {}) {
+      return buildService({ projectPort: new FakeProjectPort(shopTarget), ...options });
+    }
+
+    it('should insert a running application run and emit run.started when the project is known', async () => {
+      const { service, runRepository, events } = buildApplicationSubject();
+
+      const run = await service.startApplication(request);
+
+      expect(run).toEqual({
+        id: 'id-1',
+        projectId: 'acme/shop',
+        ticketNumber: null,
+        stage: 'run-app',
+        skill: 'aisf:run-app',
+        mode: 'afk',
+        sessionId: 'id-2',
+        worktreePath: '/worktrees/shop/app',
+        branchName: '',
+        state: 'running',
+        startedAt: '2026-09-29T10:00:00.000Z',
+      });
+      expect(runRepository.runs.get('id-1')).toEqual(run);
+      expect(events.emittedEvents).toEqual([
+        {
+          name: 'run.started',
+          payload: { runId: 'id-1', projectId: 'acme/shop', ticketNumber: null },
+        },
+      ]);
+    });
+
+    it('should prepare a detached app worktree and start the bare command when no instruction is given', async () => {
+      const { service, worktrees, agentSessions } = buildApplicationSubject();
+
+      await service.startApplication(request);
+
+      expect(worktrees.detachedSpecs).toEqual([
+        { checkoutPath: '/c/shop', worktreePath: '/worktrees/shop/app' },
+      ]);
+      expect(worktrees.ensuredSpecs).toEqual([]);
+      expect(agentSessions.startedSpecs).toHaveLength(1);
+      expect(agentSessions.startedSpecs[0]).toMatchObject({
+        sessionId: 'id-2',
+        worktreePath: '/worktrees/shop/app',
+        prompt: '/aisf:run-app',
+        model: 'sonnet',
+      });
+    });
+
+    it('should append the instruction to the command when one is given', async () => {
+      const { service, agentSessions } = buildApplicationSubject();
+
+      await service.startApplication({ ...request, instruction: 'run commit abc on android' });
+
+      expect(agentSessions.startedSpecs[0]?.prompt).toBe('/aisf:run-app run commit abc on android');
+    });
+
+    it('should throw RunTargetNotFoundError and insert nothing when the project is unknown', async () => {
+      const { service, runRepository, agentSessions } = buildService({
+        projectPort: new FakeProjectPort(undefined),
+      });
+
+      const start = service.startApplication({ projectId: 'acme/none' });
+
+      await expect(start).rejects.toThrow(RunTargetNotFoundError);
+      expect(runRepository.runs.size).toBe(0);
+      expect(agentSessions.startedSpecs).toEqual([]);
+    });
+
+    it('should end the run as crashed and rethrow when the worktree cannot be set up', async () => {
+      const { service, worktrees, finishCalls, agentSessions } = buildApplicationSubject();
+      worktrees.failure = new Error('git checkout --detach failed: local changes');
+
+      const start = service.startApplication(request);
+
+      await expect(start).rejects.toThrow('git checkout --detach failed: local changes');
+      expect(finishCalls).toEqual([
+        {
+          runId: 'id-1',
+          ending: { kind: 'crashed', reason: 'git checkout --detach failed: local changes' },
+        },
+      ]);
+      expect(agentSessions.startedSpecs).toEqual([]);
+    });
+
+    it('should not launch the session when the run ended during worktree setup', async () => {
+      const { service, worktrees, runRepository, agentSessions } = buildApplicationSubject();
+      worktrees.ensureDetached = async () => {
+        await runRepository.recordEnding('id-1', { kind: 'stopped' }, '2026-09-29T10:00:00.000Z');
+      };
+
+      await service.startApplication(request);
+
+      expect(agentSessions.startedSpecs).toEqual([]);
+    });
+
+    it('should throw RunAlreadyActiveError and start nothing when an application run is running', async () => {
+      const { service, runRepository, agentSessions } = buildApplicationSubject();
+      await runRepository.insert(
+        buildRun({ id: 'live', projectId: 'acme/shop', ticketNumber: null, stage: 'run-app' }),
+      );
+
+      const start = service.startApplication(request);
+
+      await expect(start).rejects.toThrow(RunAlreadyActiveError);
+      expect(agentSessions.startedSpecs).toEqual([]);
+    });
+
+    it('should start the application run when only a ticket run is running', async () => {
+      const { service, runRepository, agentSessions } = buildApplicationSubject();
+      await runRepository.insert(buildRun({ projectId: 'acme/shop', ticketNumber: 12 }));
+
+      const run = await service.startApplication(request);
+
+      expect(run.state).toBe('running');
+      expect(agentSessions.startedSpecs).toHaveLength(1);
+    });
+
+    describe('session tools', () => {
+      const toolNames: ReadonlyArray<string> = [
+        'aisf_escalate',
+        'aisf_park',
+        'aisf_checkpoint',
+        'aisf_show_artifact',
+        'aisf_report_finding',
+      ];
+
+      function buildToolSubject() {
+        const executedContexts: AgentToolContext[] = [];
+        const tools: ReadonlyArray<AgentTool> = toolNames.map((name) => ({
+          name,
+          description: name,
+          inputShape: {},
+          execute: async (_input, runContext) => {
+            executedContexts.push(runContext);
+            return { text: name };
+          },
+        }));
+        return { ...buildApplicationSubject({ tools }), executedContexts };
+      }
+
+      it('should hand over only the checkpoint and finding tools when an application run launches', async () => {
+        const { service, agentSessions, executedContexts } = buildToolSubject();
+        await service.startApplication(request);
+        const sessionTools = agentSessions.startedSpecs[0]?.tools ?? [];
+
+        for (const tool of sessionTools) {
+          await tool.execute({});
+        }
+
+        expect(sessionTools.map(({ name }) => name)).toEqual([
+          'aisf_checkpoint',
+          'aisf_report_finding',
+        ]);
+        expect(executedContexts.map(({ ticketNumber }) => ticketNumber)).toEqual([null, null]);
+      });
+
+      it('should hand over every tool when a ticket run launches', () => {
+        const { service, agentSessions } = buildToolSubject();
+
+        service.launchSession(buildRun({ ticketNumber: 12 }), { kind: 'start', prompt: 'Go' });
+
+        expect(agentSessions.startedSpecs[0]?.tools.map(({ name }) => name)).toEqual(toolNames);
+      });
+    });
+  });
+
+  describe('resume of an application run', () => {
+    const message: RunAnswer = { kind: 'message', text: 'stop the app' };
+
+    async function buildApplicationResumeSubject(...runs: ReadonlyArray<Partial<Run>>) {
+      const subject = buildService({ now: '2026-09-29T11:00:00.000Z' });
+      for (const run of runs) {
+        await subject.runRepository.insert(
+          buildRun({
+            projectId: 'acme/shop',
+            ticketNumber: null,
+            stage: 'run-app',
+            skill: 'aisf:run-app',
+            worktreePath: '/worktrees/shop/app',
+            branchName: '',
+            state: 'ended',
+            ending: { kind: 'finished' },
+            ...run,
+          }),
+        );
+      }
+      return subject;
+    }
+
+    it.each<[string, RunEnding]>([
+      ['finished', { kind: 'finished' }],
+      ['app-restarted', { kind: 'app-restarted' }],
+    ])(
+      'should resume the same session and worktree with the message when the run ended %s',
+      async (_name, ending) => {
+        const { service, agentSessions, events, worktrees } = await buildApplicationResumeSubject({
+          ending,
+        });
+
+        const resumed = await service.resume('run-1', message);
+
+        expect(resumed).toMatchObject({
+          id: 'id-1',
+          ticketNumber: null,
+          sessionId: 'session-1',
+          worktreePath: '/worktrees/shop/app',
+          state: 'running',
+        });
+        expect(events.emittedEvents).toEqual([
+          {
+            name: 'run.started',
+            payload: { runId: 'id-1', projectId: 'acme/shop', ticketNumber: null },
+          },
+        ]);
+        expect(agentSessions.resumedSpecs[0]?.prompt).toBe('stop the app');
+        expect(worktrees.detachedSpecs).toEqual([]);
+      },
+    );
+
+    it('should throw RunNotResumableError when a newer application run exists', async () => {
+      const { service, runRepository } = await buildApplicationResumeSubject(
+        { id: 'run-1' },
+        { id: 'run-2', startedAt: '2026-09-29T10:30:00.000Z' },
+      );
+
+      const resume = service.resume('run-1', message);
+
+      await expect(resume).rejects.toThrow(RunNotResumableError);
+      expect(runRepository.runs.size).toBe(2);
+    });
+
+    it('should resume the application run when only a ticket run is newer', async () => {
+      const { service, runRepository, agentSessions } = await buildApplicationResumeSubject({});
+      await runRepository.insert(
+        buildRun({
+          id: 'ticket-run',
+          projectId: 'acme/shop',
+          ticketNumber: 12,
+          startedAt: '2026-09-29T10:30:00.000Z',
+        }),
+      );
+
+      await service.resume('run-1', message);
+
+      expect(agentSessions.resumedSpecs).toHaveLength(1);
+    });
+
+    it('should quote request and answer and name no ticket when a checkpoint is answered', async () => {
+      const { service, agentSessions } = await buildApplicationResumeSubject({
+        ending: { kind: 'checkpoint', request: 'Which port?' },
+      });
+
+      await service.resume('run-1', { kind: 'checkpoint', text: '8080' });
+
+      const prompt = agentSessions.resumedSpecs[0]?.prompt;
+      expect(prompt).toContain('> Which port?');
+      expect(prompt).toContain('> 8080');
+      expect(prompt).toContain('aisf:run-app');
+      expect(prompt).not.toContain('#');
+    });
+
+    it('should continue the session when the run ended usage-limit', async () => {
+      const { service, agentSessions } = await buildApplicationResumeSubject({
+        ending: { kind: 'usage-limit', reason: 'limit' },
+      });
+
+      const resumed = await service.resumePaused('run-1');
+
+      expect(resumed.ticketNumber).toBeNull();
+      expect(agentSessions.resumedSpecs[0]?.prompt).toBe('continue');
+    });
+  });
+
   describe('resume', () => {
     const allow: RunAnswer = { kind: 'permission', decision: 'allow' };
     const deny: RunAnswer = { kind: 'permission', decision: 'deny' };
@@ -976,58 +1256,6 @@ describe('RunStartService', () => {
       await expect(service.resume('run-1', allow)).rejects.toThrow(RunAlreadyActiveError);
 
       expect(agentSessions.resumedSpecs).toEqual([]);
-    });
-
-    it('should throw RunNotResumableError and add no run when the run has no ticket', async () => {
-      const { service, runRepository, agentSessions } = buildResumeSubject();
-      await runRepository.insert(
-        buildRun({
-          ticketNumber: null,
-          stage: 'run-app',
-          state: 'ended',
-          ending: { kind: 'finished' },
-        }),
-      );
-
-      const resume = service.resume('run-1', { kind: 'message', text: 'go on' });
-
-      await expect(resume).rejects.toThrow(RunNotResumableError);
-      expect(runRepository.runs.size).toBe(1);
-      expect(agentSessions.resumedSpecs).toEqual([]);
-    });
-
-    it('should throw RunNotResumableError when a checkpoint answer meets a run with no ticket', async () => {
-      const { service, runRepository } = buildResumeSubject();
-      await runRepository.insert(
-        buildRun({
-          ticketNumber: null,
-          stage: 'run-app',
-          state: 'ended',
-          ending: { kind: 'checkpoint', request: 'Look' },
-        }),
-      );
-
-      const resume = service.resume('run-1', { kind: 'checkpoint', text: 'ok' });
-
-      await expect(resume).rejects.toThrow(RunNotResumableError);
-      expect(runRepository.runs.size).toBe(1);
-    });
-
-    it('should throw RunNotResumableError and add no run when a paused run has no ticket', async () => {
-      const { service, runRepository } = buildResumeSubject();
-      await runRepository.insert(
-        buildRun({
-          ticketNumber: null,
-          stage: 'run-app',
-          state: 'ended',
-          ending: { kind: 'usage-limit', reason: 'limit' },
-        }),
-      );
-
-      const resume = service.resumePaused('run-1');
-
-      await expect(resume).rejects.toThrow(RunNotResumableError);
-      expect(runRepository.runs.size).toBe(1);
     });
 
     it('should record the ending on the new run when the session carries on', async () => {

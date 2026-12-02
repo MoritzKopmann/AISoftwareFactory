@@ -5,6 +5,7 @@ import type { Identifiers } from '../../../../shared/identifiers/identifiers.js'
 import type { Logger } from '../../../../shared/logger/create-logger.js';
 import { uiImplementSkill } from '../domain/constants/ui-skills.js';
 import { stageSkills } from '../domain/constants/stage-skills.js';
+import { appWorktreePathFor } from '../domain/functions/app-worktree-path-for.js';
 import { authoringWorktreePathFor } from '../domain/functions/authoring-worktree-path-for.js';
 import { branchNameFor } from '../domain/functions/branch-name-for.js';
 import { buildCheckpointResumePrompt } from '../domain/functions/build-checkpoint-resume-prompt.js';
@@ -28,6 +29,7 @@ import type { SessionEvent, WindowRefusal } from '../domain/types/session-event.
 import type { SessionLaunch } from '../domain/types/session-launch.js';
 import type { SessionSpec } from '../domain/types/session-spec.js';
 import type { SessionTool } from '../domain/types/session-tool.js';
+import type { StartApplicationRequest } from '../domain/types/start-application-request.js';
 import type { StartRunRequest } from '../domain/types/start-run-request.js';
 import { RunNotResumableError } from '../errors/run-not-resumable-error.js';
 import { RunTargetNotFoundError } from '../errors/run-target-not-found-error.js';
@@ -64,6 +66,7 @@ export type RunStartServiceDependencies = {
 
 const refusalFallbackMilliseconds = 3_600_000;
 const usageLimitContinuePrompt = 'continue';
+const applicationToolNames: ReadonlyArray<string> = ['aisf_checkpoint', 'aisf_report_finding'];
 
 const refusalMessage = 'A human refused this tool call. Do not retry it; carry on without it.';
 
@@ -167,6 +170,60 @@ export class RunStartService {
     return run;
   }
 
+  /** Starts a fresh run without a ticket that starts and serves the project's app. */
+  async startApplication(request: StartApplicationRequest): Promise<Run> {
+    const { runRepository, worktrees, projectPort, identifiers, clock, events, runEndService } =
+      this.dependencies;
+
+    const target = await projectPort.find(request.projectId, null);
+    if (target === undefined) {
+      throw new RunTargetNotFoundError(`Project ${request.projectId} is unknown`);
+    }
+
+    const skill = stageSkills['run-app'];
+    const run: Run = {
+      id: identifiers.next(),
+      projectId: request.projectId,
+      ticketNumber: null,
+      stage: 'run-app',
+      skill,
+      mode: 'afk',
+      sessionId: identifiers.next(),
+      worktreePath: appWorktreePathFor(this.dependencies.worktreesDirectory, target.repositoryName),
+      branchName: '',
+      state: 'running',
+      startedAt: clock.now(),
+    };
+    await runRepository.insert(run);
+    events.emit('run.started', {
+      runId: run.id,
+      projectId: run.projectId,
+      ticketNumber: run.ticketNumber,
+    });
+
+    try {
+      await worktrees.ensureDetached({
+        checkoutPath: target.checkoutPath,
+        worktreePath: run.worktreePath,
+      });
+    } catch (error) {
+      await runEndService.finish(run.id, { kind: 'crashed', reason: describeError(error) });
+      throw error;
+    }
+
+    // A human may have stopped the run during setup.
+    if (await this.hasEndedMeanwhile(run.id)) {
+      return run;
+    }
+
+    this.launchSession(run, {
+      kind: 'start',
+      prompt: buildApplicationStartPrompt(skill, request.instruction),
+    });
+
+    return run;
+  }
+
   async resume(runId: string, answer: RunAnswer): Promise<Run> {
     const previousRun = await this.dependencies.runRepository.findById(runId);
     const ending = previousRun?.ending;
@@ -191,7 +248,7 @@ export class RunStartService {
       launch = {
         kind: 'resume',
         prompt: buildCheckpointResumePrompt(
-          requireTicketNumber(previousRun),
+          previousRun.ticketNumber,
           ending.request,
           answer.text,
           previousRun.skill ?? stageSkills[previousRun.stage],
@@ -215,17 +272,17 @@ export class RunStartService {
   private async continueRun(previousRun: Run, launch: SessionLaunch): Promise<Run> {
     const { runRepository, identifiers, clock, events } = this.dependencies;
 
-    const ticketNumber = requireTicketNumber(previousRun);
-    const latestRun = await runRepository.findLatest(previousRun.projectId, ticketNumber);
+    const { projectId, ticketNumber } = previousRun;
+    const latestRun = await this.findLatestAlongside(previousRun);
     if (latestRun?.id !== previousRun.id) {
       throw new RunNotResumableError(
-        `Run ${previousRun.id} is not the latest run of #${ticketNumber}`,
+        `Run ${previousRun.id} is not the latest run of ${describeRunOwner(previousRun)}`,
       );
     }
 
     const run: Run = {
       id: identifiers.next(),
-      projectId: previousRun.projectId,
+      projectId,
       ticketNumber,
       stage: previousRun.stage,
       ...(previousRun.skill === undefined ? {} : { skill: previousRun.skill }),
@@ -320,7 +377,7 @@ export class RunStartService {
       ticketNumber: run.ticketNumber,
       worktreePath: run.worktreePath,
     };
-    return this.dependencies.tools().map((tool) => ({
+    return this.selectToolsFor(run).map((tool) => ({
       name: tool.name,
       description: tool.description,
       inputShape: tool.inputShape,
@@ -340,6 +397,13 @@ export class RunStartService {
         return result.text;
       },
     }));
+  }
+
+  private selectToolsFor(run: Run): ReadonlyArray<AgentTool> {
+    const tools = this.dependencies.tools();
+    return isApplicationRun(run)
+      ? tools.filter((tool) => applicationToolNames.includes(tool.name))
+      : tools;
   }
 
   private bindPermission(run: Run): SessionSpec['decidePermission'] {
@@ -462,15 +526,28 @@ export class RunStartService {
     this.dependencies.logger.error(`Run ${run.id} failed: ${describeError(error)}`);
   }
 
+  private findLatestAlongside(run: Run): Promise<Run | undefined> {
+    const { runRepository } = this.dependencies;
+    return run.ticketNumber === null
+      ? runRepository.findLatestApplication(run.projectId)
+      : runRepository.findLatest(run.projectId, run.ticketNumber);
+  }
+
   private async hasEndedMeanwhile(runId: string): Promise<boolean> {
     const current = await this.dependencies.runRepository.findById(runId);
     return current?.state !== 'running';
   }
 }
 
-function requireTicketNumber(run: Run): number {
-  if (run.ticketNumber === null) {
-    throw new RunNotResumableError(`Run ${run.id} has no ticket and cannot be continued`);
-  }
-  return run.ticketNumber;
+function buildApplicationStartPrompt(skill: string, instruction: string | undefined): string {
+  const command = `/${skill}`;
+  return instruction === undefined ? command : `${command} ${instruction}`;
+}
+
+function describeRunOwner(run: Run): string {
+  return isApplicationRun(run) ? `the application of ${run.projectId}` : `#${run.ticketNumber}`;
+}
+
+function isApplicationRun(run: Run): boolean {
+  return run.ticketNumber === null;
 }
