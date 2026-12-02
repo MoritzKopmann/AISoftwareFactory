@@ -138,6 +138,95 @@ describe('RunQueryService', () => {
     });
   });
 
+  describe('readLatestApplication', () => {
+    it('should return the newest application run when a ticket run is newer still', async () => {
+      const runRepository = new FakeRunRepository();
+      const endedApplicationFields = { ticketNumber: null, state: 'ended' } as const;
+      await runRepository.insert(buildRun({ id: 'run-1', ...endedApplicationFields }));
+      const newestApplicationRun = buildRun({
+        id: 'run-2',
+        ...endedApplicationFields,
+        startedAt: '2026-09-29T11:00:00.000Z',
+      });
+      await runRepository.insert(newestApplicationRun);
+      await runRepository.insert(
+        buildRun({ id: 'run-3', ticketNumber: 12, startedAt: '2026-09-29T12:00:00.000Z' }),
+      );
+
+      expect(await query(runRepository).readLatestApplication('moritz/aisf')).toEqual(
+        newestApplicationRun,
+      );
+    });
+  });
+
+  describe('watchApplicationSession', () => {
+    const firstEntry: SessionEntry = { kind: 'prompt', id: 'm1#0', text: 'Go' };
+    const secondEntry: SessionEntry = { kind: 'text', id: 'm2#0', text: 'Up' };
+
+    async function createApplicationWatchSubject(run: Parameters<typeof buildRun>[0]) {
+      const runRepository = new FakeRunRepository();
+      await runRepository.insert(buildRun({ worktreePath: '/w/shop/app', ...run }));
+      const runTranscripts = new FakeRunTranscripts();
+      const sessionFeed = new FakeSessionFeed();
+      const subject = new RunQueryService({
+        runRepository,
+        runTranscripts,
+        sessionFeed,
+        commandLabelService: new CommandLabelService({
+          commandLabelRepository: new FakeCommandLabelRepository(),
+          commandLabeler: new FakeCommandLabeler(),
+        }),
+      });
+      const events: TicketSessionWatchEvent[] = [];
+      const watch = () =>
+        subject.watchApplicationSession('moritz/aisf', (event) => events.push(event));
+      return { runTranscripts, sessionFeed, events, watch };
+    }
+
+    it('should send no-session only when the project has only ticket runs', async () => {
+      const { events, watch } = await createApplicationWatchSubject({ ticketNumber: 12 });
+
+      await watch();
+
+      expect(events).toEqual([{ kind: 'no-session' }]);
+    });
+
+    it('should send the snapshot then ended when the application run has ended', async () => {
+      const { runTranscripts, events, watch } = await createApplicationWatchSubject({
+        ticketNumber: null,
+        state: 'ended',
+      });
+      runTranscripts.sessionEntries = [firstEntry, secondEntry];
+
+      await watch();
+
+      expect(events).toEqual([
+        {
+          kind: 'snapshot',
+          entries: [firstEntry, secondEntry],
+          root: '/w/shop/app',
+          generating: false,
+        },
+        { kind: 'ended' },
+      ]);
+    });
+
+    it('should send the snapshot then the live entry when the feed is active', async () => {
+      const { sessionFeed, events, watch } = await createApplicationWatchSubject({
+        ticketNumber: null,
+      });
+      sessionFeed.publish('run-1', { kind: 'entry', entry: firstEntry });
+
+      await watch();
+      sessionFeed.publish('run-1', { kind: 'entry', entry: secondEntry });
+
+      expect(events).toEqual([
+        { kind: 'snapshot', entries: [firstEntry], root: '/w/shop/app', generating: false },
+        { kind: 'entry', entry: secondEntry },
+      ]);
+    });
+  });
+
   describe('watchTicketSession', () => {
     const prompt: SessionEntry = { kind: 'prompt', id: 'm1#0', text: 'Go' };
     const text: SessionEntry = { kind: 'text', id: 'm2#0', text: 'Hi' };

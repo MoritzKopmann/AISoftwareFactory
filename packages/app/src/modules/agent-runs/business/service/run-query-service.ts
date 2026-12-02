@@ -42,6 +42,10 @@ export class RunQueryService {
     return this.dependencies.runRepository.findLatest(projectId, ticketNumber);
   }
 
+  readLatestApplication(projectId: string): Promise<Run | undefined> {
+    return this.dependencies.runRepository.findLatestApplication(projectId);
+  }
+
   async readActive(projectId: string): Promise<ReadonlyArray<ActiveRun>> {
     const runs = await this.dependencies.runRepository.listActive(projectId);
     return runs.map((run) => ({ run }));
@@ -69,18 +73,35 @@ export class RunQueryService {
     });
   }
 
-  /**
-   * Streams the latest run's session of a ticket to `onEvent`: a snapshot of whole blocks, then
-   * live events while the run's feed is active. Returns the unsubscribe function.
-   */
+  /** Watches the session of a ticket's latest run. Returns the unsubscribe function. */
   async watchTicketSession(
     projectId: string,
     ticketNumber: number,
     onEvent: (event: TicketSessionWatchEvent) => void,
   ): Promise<() => void> {
-    const { runRepository, runTranscripts, sessionFeed, commandLabelService } = this.dependencies;
+    const run = await this.readLatest(projectId, ticketNumber);
+    return this.watchSession(run, onEvent);
+  }
 
-    const run = await runRepository.findLatest(projectId, ticketNumber);
+  /** Watches the session of the project's latest application run. Returns the unsubscribe function. */
+  async watchApplicationSession(
+    projectId: string,
+    onEvent: (event: TicketSessionWatchEvent) => void,
+  ): Promise<() => void> {
+    const run = await this.readLatestApplication(projectId);
+    return this.watchSession(run, onEvent);
+  }
+
+  /**
+   * Streams the run's session to `onEvent`: a snapshot of whole blocks, then live events while the
+   * run's feed is active. Returns the unsubscribe function.
+   */
+  private async watchSession(
+    run: Run | undefined,
+    onEvent: (event: TicketSessionWatchEvent) => void,
+  ): Promise<() => void> {
+    const { runTranscripts, sessionFeed, commandLabelService } = this.dependencies;
+
     if (run === undefined) {
       onEvent({ kind: 'no-session' });
       return () => undefined;

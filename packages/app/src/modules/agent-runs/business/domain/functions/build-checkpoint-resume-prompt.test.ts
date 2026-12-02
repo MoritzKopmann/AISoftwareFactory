@@ -51,4 +51,13 @@ describe('buildCheckpointResumePrompt', () => {
     expect(prompt).toContain('Your request:\n> Run the app\n> \n> Open the board\n\n');
     expect(prompt).toContain("The human's answer:\n> It failed:\n> no chip\n\n");
   });
+
+  it('should name the skill and no ticket when the run has no ticket', () => {
+    const prompt = buildCheckpointResumePrompt(null, 'Which port?', '8080', 'aisf:run-app');
+
+    expect(prompt).toContain('> Which port?');
+    expect(prompt).toContain('> 8080');
+    expect(prompt).toContain('Carry on with aisf:run-app from its human checkpoint.');
+    expect(prompt).not.toContain('#');
+  });
 });
