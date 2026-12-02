@@ -18,6 +18,10 @@ Turn an idea issue into a ticket through a what/why interview. How is `aisf:plan
 
 - Every issue read and write goes through `aisf:github-issue`.
 - Ask what and why, never how.
+- **Core first** (enhancement, ui and skill tracks). Ask the core first: the happy path. Data loss and security cases go into the ticket unasked. Any other edge or error case is an **other case**: no question of its own.
+  - Once the core is settled, at most one **pick list** question holds every other case, numbered in a figure; cards `All` and `None`; the text field takes picked numbers and any case the human names, which goes in. No other case → no pick list.
+  - An other case found after the list was answered (later round, Reopen) → a second pick list next round.
+  - A case not picked: named in the final report only, never in the ticket, no issue.
 
 ## Steps
 
@@ -46,18 +50,18 @@ Turn an idea issue into a ticket through a what/why interview. How is `aisf:plan
 
 - **Goal**: the drafted ticket passes the cold-read test, and a non-ui ticket has a Plan next answer.
 - **Actions**: ask the track's areas in rounds, in the track's order. Cover every area; skip one an earlier answer settled. Rough options come from the issue text. When answers show the idea is several tickets, propose the split as a question in a round: the first part (this ticket) and each other part with a one-line summary. An unknown the human cannot settle goes into the ticket as an open question; never omit it. Tracks:
-  - **Enhancement or feature**: 1. User and goal. 2. Trigger or entry point: where in the app the flow starts; only when the feature has a surface a human sees. 3. Core behaviour: the happy path, step by step. 4. Edge cases and error states. 5. Non-goals: out of scope, explicitly. 6. Persistence: what must survive the next launch. 7. Constraints the user would notice: offline, instant, one platform. 8. Design or UX reference; only when the feature has UI. 9. Dependencies: blocked-by or related.
+  - **Enhancement or feature**: 1. User and goal. 2. Trigger or entry point: where in the app the flow starts; only when the feature has a surface a human sees. 3. Core behaviour: the happy path, step by step. 4. Pick list of the other edge and error cases (Core first): its own round once areas 1–3 are settled; no other case → no pick list. Data loss and security cases go into the ticket unasked; a case the human names goes in. 5. Non-goals: out of scope, explicitly. 6. Persistence: what must survive the next launch. 7. Constraints the user would notice: offline, instant, one platform. 8. Design or UX reference; only when the feature has UI. 9. Dependencies: blocked-by or related.
   - **UI**: the enhancement areas. Nothing about layout: the design run settles it.
   - **Skill**: the enhancement areas. Nothing about wording or structure of the text: the skill run settles it.
   - **Task or spike**: 1. Deliverable. 2. Why now: what it unblocks. 3. Constraints: time-box, output format. 4. Definition of done.
   - **Plan next**: the last area of the enhancement, skill and task tracks. The ui track has none. Ask it in the round that closes the interview, as one question card named `plan-next`, heading "Plan next". Two cards: value `plan` (plan this ticket next) and value `backlog` (park it in the backlog). No suggested card: no default. The answer is the Submit payload entry `answers[question="plan-next"].choice`: `plan` or `backlog`. A free-text answer that is not clearly one of the two: ask it again next round. Entered from a Reopen: keep the Plan next answer in the ledger unless the note names Plan next.
-- **Uses**: `aisf:questionnaire` with page id `create-<n>`; stance "what is to be built only; no more technical than the requirement; effects in ticket terms (scope, criteria), never module or layer; cards never offer an implementation choice"; ledger line `area · answer · round N`, plus open questions. Plan next ledger line: `Plan next · plan|backlog · round N`.
-- **Done**: the drafted ticket passes `aisf:github-issue`'s cold-read test and, when non-ui, has a Plan next answer in the ledger; or a split was confirmed.
-- **Output**: ledger lines, including Plan next; the drafted ticket.
+- **Uses**: `aisf:questionnaire` with page id `create-<n>`; stance "what is to be built only; no more technical than the requirement; effects in ticket terms (scope, criteria), never module or layer; cards never offer an implementation choice"; ledger line `area · answer · round N`, plus open questions. Pick list ledger line: `Cases · picked: <numbers and named cases> · not picked: <cases> · round N`. Plan next ledger line: `Plan next · plan|backlog · round N`.
+- **Done**: the drafted ticket passes `aisf:github-issue`'s cold-read test and, when non-ui, has a Plan next answer in the ledger; on the enhancement, ui and skill tracks the pick list is answered or no other case exists. Or a split was confirmed.
+- **Output**: ledger lines, including Plan next and `Cases`; the drafted ticket.
 - **Exits**:
   - split confirmed → 4
   - split denied → 3 (the interview goes on; no later step ran, so nothing carries over or is void)
-  - cold-read test passes (a non-ui ticket only with a Plan next answer) → 5
+  - cold-read test passes (a non-ui ticket only with a Plan next answer) and, on the enhancement, ui and skill tracks, the pick list is answered or no other case exists → 5
 
 ### 4. Split
 
@@ -83,13 +87,13 @@ Turn an idea issue into a ticket through a what/why interview. How is `aisf:plan
 ### 6. Write
 
 - **Goal**: the issue is the ticket.
-- **Actions**: through `aisf:github-issue`'s Edit an idea in place: the guard comes from the Plan next answer in the ledger: `backlog` → `idea → backlog`, `plan` → `idea → plan`, `type: ui` → `idea → idea`; rewrite title and body; one `type:` and one `priority:`. Each dependency the interview found becomes a blocked-by. Post each noted part as a bare idea. Report the issue number, its status and each spin-off number.
+- **Actions**: through `aisf:github-issue`'s Edit an idea in place: the guard comes from the Plan next answer in the ledger: `backlog` → `idea → backlog`, `plan` → `idea → plan`, `type: ui` → `idea → idea`; rewrite title and body; one `type:` and one `priority:`. Each dependency the interview found becomes a blocked-by. Post each noted part as a bare idea. Report the issue number, its status, each spin-off number and each case not picked, from the `Cases` ledger lines.
 - **Uses**: `aisf:github-issue`.
-- **Done**: title, body and labels are written; every spin-off has a number.
+- **Done**: title, body and labels are written; every spin-off has a number; every case not picked is in the report.
 - **Exits**:
   - guard mismatch → stop
-  - issue written, numbers reported → done
+  - issue written, numbers and cases not picked reported → done
 
 ## Output
 
-Issue `<n>` rewritten in place with `type:`, `priority:` and `status: backlog` or `status: plan` (a `type: ui` idea stays an idea, no `status:`). Each spin-off posted as a bare idea. The report names the issue number, its status and each spin-off number. Or: a bug idea marked `type: bug` (no title, body or other label changed), with the report naming its number and `aisf:create-bug-ticket`.
+Issue `<n>` rewritten in place with `type:`, `priority:` and `status: backlog` or `status: plan` (a `type: ui` idea stays an idea, no `status:`). Each spin-off posted as a bare idea. The report names the issue number, its status, each spin-off number and each case not picked. Or: a bug idea marked `type: bug` (no title, body or other label changed), with the report naming its number and `aisf:create-bug-ticket`.
