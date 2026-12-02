@@ -18,18 +18,10 @@ Turn an idea issue into a ticket through a what/why interview. How is `aisf:plan
 
 - Every issue read and write goes through `aisf:github-issue`.
 - Ask what and why, never how.
-- **Core first** (enhancement, ui and skill tracks):
-  - Ask the core first: the happy path.
-  - Data loss and security cases go into the ticket unasked.
-  - Every other edge or error case gets no question of its own.
-  - Once the core is settled, at most one **pick list** question holds every other case:
-    - the cases numbered in a figure;
-    - cards `All` and `None`;
-    - the text field takes the picked numbers and any case the human names.
-  - No other case → no pick list.
-  - A case the human names goes in.
+- **Core first** (enhancement, ui and skill tracks). Ask the core first: the happy path. Data loss and security cases go into the ticket unasked. Any other edge or error case is an **other case**: no question of its own.
+  - Once the core is settled, at most one **pick list** question holds every other case, numbered in a figure; cards `All` and `None`; the text field takes picked numbers and any case the human names, which goes in. No other case → no pick list.
   - An other case found after the list was answered (later round, Reopen) → a second pick list next round.
-  - A case not picked: named in the final report only. The ticket does not mention it. No issue is created for it.
+  - A case not picked: named in the final report only, never in the ticket, no issue.
 
 ## Steps
 
