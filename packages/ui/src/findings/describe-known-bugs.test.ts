@@ -7,7 +7,10 @@ import {
   type KnownBugsDescription,
 } from './describe-known-bugs.js';
 import { initialFindingsPoll } from './fold-findings-poll.js';
-import { buildFindingResponse } from './testing/fixtures/finding-response.js';
+import {
+  buildFindingResponse,
+  buildTicketlessFindingResponse,
+} from './testing/fixtures/finding-response.js';
 
 const projectId = 'MoritzKopmann/postkarte';
 const answeredAt = new Date(2026, 8, 30, 9, 41, 12).toISOString();
@@ -160,6 +163,22 @@ describe('describeKnownBugs', () => {
       projectId,
       false,
       56,
+    );
+
+    expect(listedIds(description)).toEqual([3]);
+    expect(description.kind === 'list' ? description.rows[0] : undefined).not.toHaveProperty(
+      'source',
+    );
+  });
+
+  it('should leave the source out of a row when the finding has no ticket', () => {
+    const finding = buildTicketlessFindingResponse({ id: 3 });
+
+    const description = describeKnownBugs(
+      { findings: [finding], answeredAt },
+      noPresses,
+      projectId,
+      false,
     );
 
     expect(listedIds(description)).toEqual([3]);

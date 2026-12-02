@@ -9,7 +9,7 @@ export const findingIdParameterSchema = z
 export const findingResponseSchema = z.object({
   id: z.number(),
   projectId: z.string(),
-  ticketNumber: z.number(),
+  ticketNumber: z.number().optional(),
   runId: z.string(),
   kind: z.enum(['bug', 'gap']),
   location: z.string(),

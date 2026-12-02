@@ -9,16 +9,17 @@ import { createFindingsRoutes } from './findings-routes.js';
 
 const reportedAt = '2026-09-29T10:00:00.000Z';
 
+const ticketlessFinding = {
+  projectId: 'moritz/aisf',
+  runId: 'run-1',
+  kind: 'bug',
+  location: 'src/a.ts:12',
+  summary: 'Retry loop never stops',
+  reportedAt,
+} as const;
+
 function newFinding(ticketNumber: number) {
-  return {
-    projectId: 'moritz/aisf',
-    ticketNumber,
-    runId: 'run-1',
-    kind: 'bug' as const,
-    location: 'src/a.ts:12',
-    summary: 'Retry loop never stops',
-    reportedAt,
-  };
+  return { ...ticketlessFinding, ticketNumber };
 }
 
 describe('createFindingsRoutes', () => {
@@ -82,6 +83,26 @@ describe('createFindingsRoutes', () => {
       expect(findingsResponseSchema.parse(await response.json()).findings).toMatchObject([
         { state: 'ticketed', createdTicketNumber: 207 },
       ]);
+    });
+  });
+
+  describe('GET /:owner/:name/findings with a finding with no ticket', () => {
+    beforeEach(async () => {
+      await findingRepository.insert(ticketlessFinding);
+    });
+
+    it('should leave the ticket number out when the finding has no ticket', async () => {
+      const response = await app.request('/api/projects/moritz/aisf/findings');
+
+      const body = (await response.json()) as { readonly findings: ReadonlyArray<object> };
+      expect(findingsResponseSchema.parse(body).findings).toHaveLength(1);
+      expect(body.findings[0]).not.toHaveProperty('ticketNumber');
+    });
+
+    it('should list no finding when a ticket query is given', async () => {
+      const response = await app.request('/api/projects/moritz/aisf/findings?ticket=141');
+
+      expect(findingsResponseSchema.parse(await response.json()).findings).toEqual([]);
     });
   });
 

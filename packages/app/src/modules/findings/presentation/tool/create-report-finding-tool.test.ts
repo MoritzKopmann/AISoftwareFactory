@@ -70,13 +70,17 @@ describe('createReportFindingTool', () => {
     ).rejects.toThrow();
   });
 
-  it('should record nothing when the run has no ticket', async () => {
+  it('should store a finding with no ticket when the run has no ticket', async () => {
     const result = await tool.execute(
       { kind: 'bug', location: 'src/a.ts:12', summary: 'Loop never ends' },
       { ...runContext, ticketNumber: null },
     );
 
-    expect(result).toEqual({ text: 'Nothing recorded. This run has no ticket.' });
-    expect(await findingRepository.list('moritz/aisf', 141)).toEqual([]);
+    expect(result).toEqual({ text: 'Finding recorded.' });
+    const findings = await findingRepository.list('moritz/aisf');
+    expect(findings).toMatchObject([
+      { kind: 'bug', location: 'src/a.ts:12', summary: 'Loop never ends' },
+    ]);
+    expect(findings[0]).not.toHaveProperty('ticketNumber');
   });
 });

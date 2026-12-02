@@ -121,20 +121,21 @@ function describeRow(
   projectId: string,
   sourceShown: boolean,
 ): KnownBugRow {
+  const sourceTicketNumber = sourceShown ? finding.ticketNumber : undefined;
   return {
     id: finding.id,
     chipLabel: finding.kind === 'bug' ? 'Bug' : 'Gap',
     chipTone: finding.kind === 'bug' ? 'danger' : 'warn',
     summary: finding.summary,
     location: finding.location,
-    ...(sourceShown
-      ? {
+    ...(sourceTicketNumber === undefined
+      ? {}
+      : {
           source: {
-            label: `#${finding.ticketNumber}`,
-            href: ticketHref(projectId, finding.ticketNumber),
+            label: `#${sourceTicketNumber}`,
+            href: ticketHref(projectId, sourceTicketNumber),
           },
-        }
-      : {}),
+        }),
     action: describeAction(finding, press, projectId),
   };
 }
