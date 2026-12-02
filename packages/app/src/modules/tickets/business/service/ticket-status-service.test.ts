@@ -780,4 +780,50 @@ describe('TicketStatusService', () => {
       ]);
     });
   });
+
+  describe('application runs', () => {
+    function buildSubject() {
+      const ticketStatusWrites = new FakeTicketStatusWrites();
+      const runPort = new FakeRunPort();
+      const events = new FakeEventPublisher();
+      const useCase = new TicketStatusService({
+        ...unusedTicketStatusDependencies,
+        ticketStatusWrites,
+        runPort,
+        projectPort: new FakeProjectPort([
+          { projectId: 'moritz/aisf', repository: { owner: 'moritz', name: 'aisf' } },
+        ]),
+        events,
+      });
+      return { useCase, ticketStatusWrites, runPort, events };
+    }
+    const applicationRun = {
+      runId: 'run-1',
+      projectId: 'moritz/aisf',
+      ticketNumber: null,
+      stage: 'run-app',
+    } as const;
+
+    it('should settle the run and touch no ticket when a finished run has no ticket', async () => {
+      const { useCase, ticketStatusWrites, runPort, events } = buildSubject();
+
+      await useCase.settleFinishedRun({ ...applicationRun, ending: { kind: 'stopped' } });
+
+      expect(runPort.calls).toEqual(['settle run-1']);
+      expect(ticketStatusWrites.calls).toEqual([]);
+      expect(events.emittedEvents).toEqual([]);
+    });
+
+    it('should touch no ticket when a waiting run has no ticket', async () => {
+      const { useCase, ticketStatusWrites, events } = buildSubject();
+
+      await useCase.settleWaitingRun({
+        ...applicationRun,
+        wait: { kind: 'checkpoint', request: 'Look' },
+      });
+
+      expect(ticketStatusWrites.calls).toEqual([]);
+      expect(events.emittedEvents).toEqual([]);
+    });
+  });
 });

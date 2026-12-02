@@ -978,6 +978,58 @@ describe('RunStartService', () => {
       expect(agentSessions.resumedSpecs).toEqual([]);
     });
 
+    it('should throw RunNotResumableError and add no run when the run has no ticket', async () => {
+      const { service, runRepository, agentSessions } = buildResumeSubject();
+      await runRepository.insert(
+        buildRun({
+          ticketNumber: null,
+          stage: 'run-app',
+          state: 'ended',
+          ending: { kind: 'finished' },
+        }),
+      );
+
+      const resume = service.resume('run-1', { kind: 'message', text: 'go on' });
+
+      await expect(resume).rejects.toThrow(RunNotResumableError);
+      expect(runRepository.runs.size).toBe(1);
+      expect(agentSessions.resumedSpecs).toEqual([]);
+    });
+
+    it('should throw RunNotResumableError when a checkpoint answer meets a run with no ticket', async () => {
+      const { service, runRepository } = buildResumeSubject();
+      await runRepository.insert(
+        buildRun({
+          ticketNumber: null,
+          stage: 'run-app',
+          state: 'ended',
+          ending: { kind: 'checkpoint', request: 'Look' },
+        }),
+      );
+
+      const resume = service.resume('run-1', { kind: 'checkpoint', text: 'ok' });
+
+      await expect(resume).rejects.toThrow(RunNotResumableError);
+      expect(runRepository.runs.size).toBe(1);
+    });
+
+    it('should throw RunNotResumableError and add no run when a paused run has no ticket', async () => {
+      const { service, runRepository } = buildResumeSubject();
+      await runRepository.insert(
+        buildRun({
+          ticketNumber: null,
+          stage: 'run-app',
+          state: 'ended',
+          ending: { kind: 'usage-limit', reason: 'limit' },
+        }),
+      );
+
+      const resume = service.resumePaused('run-1');
+
+      await expect(resume).rejects.toThrow(RunNotResumableError);
+      expect(runRepository.runs.size).toBe(1);
+    });
+
     it('should record the ending on the new run when the session carries on', async () => {
       const { service, agentSessions, finishCalls, runRepository, insertEndedRun } =
         buildResumeSubject();

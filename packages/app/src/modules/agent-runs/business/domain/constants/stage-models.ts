@@ -7,4 +7,5 @@ export const stageModels: Readonly<Record<RunStage, string>> = {
   create: 'sonnet',
   plan: 'opus',
   design: 'opus',
+  'run-app': 'sonnet',
 };

@@ -1139,4 +1139,37 @@ describe('TicketRunService', () => {
       );
     });
   });
+
+  describe('application runs', () => {
+    const applicationRun: RunRecord = { ...checkpointRun, ticketNumber: null };
+
+    it('should throw RunNotAnswerableError when a message goes to a run with no ticket', async () => {
+      const { service, runPort } = buildAnswerSubject(applicationRun);
+
+      const send = service.sendMessage('run-1', 'x');
+
+      await expect(send).rejects.toThrow(RunNotAnswerableError);
+      expect(runPort.calls).toEqual(['findRun run-1']);
+    });
+
+    it('should throw RunNotAnswerableError when an answer goes to a run with no ticket', async () => {
+      const { service, runPort } = buildAnswerSubject(applicationRun);
+
+      const answer = service.answer('run-1', checkpointAnswer);
+
+      await expect(answer).rejects.toThrow(RunNotAnswerableError);
+      expect(runPort.calls).toEqual(['findRun run-1']);
+    });
+
+    it('should neither resume nor message a paused run when it has no ticket', async () => {
+      const runPort = new FakeRunPort();
+      runPort.paused = [{ runId: 'run-app', ticketNumber: null }];
+      runPort.held = 'go on';
+      const { service } = buildSubject({ runPort });
+
+      await service.continuePaused('moritz/aisf');
+
+      expect(runPort.calls).toEqual([]);
+    });
+  });
 });

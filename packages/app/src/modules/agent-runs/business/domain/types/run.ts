@@ -7,7 +7,7 @@ import type { RunWait } from './run-wait.js';
 export type Run = {
   readonly id: string;
   readonly projectId: string;
-  readonly ticketNumber: number;
+  readonly ticketNumber: number | null;
   readonly stage: RunStage;
   readonly skill?: string;
   readonly mode: RunMode;

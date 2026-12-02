@@ -19,9 +19,13 @@ export function createReportFindingTool(findingService: Pick<FindingService, 're
     inputShape,
     execute: async (input, runContext) => {
       const { kind, location, summary } = inputSchema.parse(input);
+      const { ticketNumber } = runContext;
+      if (ticketNumber === null) {
+        return { text: 'Nothing recorded. This run has no ticket.' };
+      }
       await findingService.report({
         projectId: runContext.projectId,
-        ticketNumber: runContext.ticketNumber,
+        ticketNumber,
         runId: runContext.runId,
         kind,
         location,

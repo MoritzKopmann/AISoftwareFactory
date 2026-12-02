@@ -22,8 +22,8 @@ export type DomainEvents = {
   readonly 'run.finished': {
     readonly runId: string;
     readonly projectId: string;
-    readonly ticketNumber: number;
-    readonly stage: 'implement' | 'spike' | 'create' | 'plan' | 'onboard' | 'design';
+    readonly ticketNumber: number | null;
+    readonly stage: 'implement' | 'spike' | 'create' | 'plan' | 'onboard' | 'design' | 'run-app';
     readonly ending:
       | {
           readonly kind: 'escalated';
@@ -47,8 +47,8 @@ export type DomainEvents = {
   readonly 'run.waiting': {
     readonly runId: string;
     readonly projectId: string;
-    readonly ticketNumber: number;
-    readonly stage: 'implement' | 'spike' | 'create' | 'plan' | 'onboard' | 'design';
+    readonly ticketNumber: number | null;
+    readonly stage: 'implement' | 'spike' | 'create' | 'plan' | 'onboard' | 'design' | 'run-app';
     readonly wait:
       | { readonly kind: 'checkpoint'; readonly request: string; readonly artifactId?: string }
       | {
@@ -69,12 +69,12 @@ export type DomainEvents = {
   readonly 'run.started': {
     readonly runId: string;
     readonly projectId: string;
-    readonly ticketNumber: number;
+    readonly ticketNumber: number | null;
   };
   readonly 'run.wait-cleared': {
     readonly runId: string;
     readonly projectId: string;
-    readonly ticketNumber: number;
+    readonly ticketNumber: number | null;
   };
   readonly 'finding.changed': {
     readonly projectId: string;

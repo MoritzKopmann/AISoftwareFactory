@@ -47,7 +47,7 @@ export class RunQueryService {
     return runs.map((run) => ({ run }));
   }
 
-  /** The latest run of each ticket that ended usage-limit or holds an answer. */
+  /** Of each ticket's latest run and the application's, those ended usage-limit or holding an answer. */
   pausedRuns(projectId: string): Promise<ReadonlyArray<Run>> {
     return this.dependencies.runRepository.listPaused(projectId);
   }

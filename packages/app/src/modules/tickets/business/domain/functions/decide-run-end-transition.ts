@@ -11,6 +11,8 @@ const runningStatuses: Readonly<Record<RunStage, ReadonlyArray<TicketStatus>>> =
   create: ['idea'],
   design: ['idea'],
   plan: ['plan'],
+  // An application run has no ticket, so no ticket status counts as it running.
+  'run-app': [],
 };
 
 export function needsSpikeCheck(

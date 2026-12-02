@@ -45,7 +45,9 @@ export class FakeRunRepository implements RunRepository {
     );
     if (runningRun !== undefined && run.state === 'running') {
       throw new RunAlreadyActiveError(
-        `${run.projectId} already has a running run for #${run.ticketNumber}`,
+        run.ticketNumber === null
+          ? `${run.projectId} already has a running application session`
+          : `${run.projectId} already has a running run for #${run.ticketNumber}`,
       );
     }
     this.runs.set(run.id, run);
@@ -64,6 +66,12 @@ export class FakeRunRepository implements RunRepository {
   async findLatest(projectId: string, ticketNumber: number): Promise<Run | undefined> {
     return [...this.runs.values()]
       .filter((run) => run.projectId === projectId && run.ticketNumber === ticketNumber)
+      .sort((first, second) => second.startedAt.localeCompare(first.startedAt))[0];
+  }
+
+  async findLatestApplication(projectId: string): Promise<Run | undefined> {
+    return [...this.runs.values()]
+      .filter((run) => run.projectId === projectId && run.ticketNumber === null)
       .sort((first, second) => second.startedAt.localeCompare(first.startedAt))[0];
   }
 
@@ -121,7 +129,7 @@ export class FakeRunRepository implements RunRepository {
   }
 
   async listPaused(projectId: string): Promise<ReadonlyArray<Run>> {
-    const latestByTicket = new Map<number, Run>();
+    const latestByTicket = new Map<number | null, Run>();
     for (const run of this.runs.values()) {
       const latest = latestByTicket.get(run.ticketNumber);
       if (

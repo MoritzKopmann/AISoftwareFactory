@@ -135,6 +135,11 @@ export class TicketStatusService {
     const { ticketStatusWrites, runPort, logger } = this.dependencies;
     const { runId, projectId, ticketNumber, stage, ending } = finishedRun;
 
+    if (ticketNumber === null) {
+      await runPort.settle(runId);
+      return;
+    }
+
     const project = await this.findProject(projectId);
     if (project === undefined) {
       logger.warn(
@@ -160,6 +165,10 @@ export class TicketStatusService {
   async settleWaitingRun(waitingRun: WaitingRun): Promise<void> {
     const { ticketStatusWrites, logger } = this.dependencies;
     const { runId, projectId, ticketNumber, stage, wait } = waitingRun;
+
+    if (ticketNumber === null) {
+      return;
+    }
 
     const project = await this.findProject(projectId);
     if (project === undefined) {

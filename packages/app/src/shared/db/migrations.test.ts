@@ -154,4 +154,77 @@ describe('migrations', () => {
     });
     older.close();
   });
+
+  it('should keep every column of an existing run when migration 14 runs', () => {
+    const olderDatabase = openDatabase(':memory:');
+    runMigrations(
+      olderDatabase,
+      migrations.filter(({ version }) => version <= 13),
+    );
+    olderDatabase
+      .prepare(
+        `INSERT INTO runs (
+           id,
+           project_id,
+           ticket_number,
+           stage,
+           mode,
+           session_id,
+           worktree_path,
+           branch_name,
+           state,
+           ending_kind,
+           ending_reason,
+           escalation_kind,
+           blocker_number,
+           tool_name,
+           tool_input,
+           started_at,
+           ended_at,
+           settled_at,
+           waiting_kind,
+           waiting_request,
+           waiting_since,
+           checkpoint_artifact_id,
+           checkpoint_page_title,
+           checkpoint_page_url,
+           held_answer,
+           skill
+         )
+         VALUES ('r1', 'moritz/aisf', 141, 'implement', 'afk', 's', '/w', 'b', 'settled', 'escalated', 'why', 'spec', 12, 'Bash', '{}', '2026-10-06T10:00:00.000Z', '2026-10-06T10:01:00.000Z', '2026-10-06T10:02:00.000Z', 'checkpoint', 'Open it', '2026-10-06T10:00:30.000Z', 'plan', 'Round 1', '/a/abc/', '{"kind":"message","text":"hi"}', 'aisf:implement-ticket')`,
+      )
+      .run();
+    const selectRuns = `
+      SELECT *
+      FROM runs
+    `;
+    const rowBeforeMigration = olderDatabase.prepare(selectRuns).get();
+
+    runMigrations(olderDatabase, migrations);
+
+    expect(olderDatabase.prepare(selectRuns).get()).toEqual(rowBeforeMigration);
+    olderDatabase.close();
+  });
+
+  it('should accept a run with no ticket number when migration 14 has run', () => {
+    const insertStatement = database.prepare(
+      `INSERT INTO runs (
+         id,
+         project_id,
+         ticket_number,
+         stage,
+         mode,
+         session_id,
+         worktree_path,
+         branch_name,
+         state,
+         started_at
+       )
+       VALUES ('r1', 'moritz/aisf', NULL, 'run-app', 'afk', 's', '/w', '', 'running', '2026-10-06T10:00:00.000Z')`,
+    );
+
+    const insertResult = insertStatement.run();
+
+    expect(insertResult.changes).toBe(1);
+  });
 });

@@ -159,7 +159,7 @@ export class RunStartService {
         stage,
         skill,
         status: request.status,
-        ticketNumber: run.ticketNumber,
+        ticketNumber: request.ticketNumber,
         latestRunEndedAt: latestRun?.endedAt,
       }),
     });
@@ -191,7 +191,7 @@ export class RunStartService {
       launch = {
         kind: 'resume',
         prompt: buildCheckpointResumePrompt(
-          previousRun.ticketNumber,
+          requireTicketNumber(previousRun),
           ending.request,
           answer.text,
           previousRun.skill ?? stageSkills[previousRun.stage],
@@ -215,20 +215,18 @@ export class RunStartService {
   private async continueRun(previousRun: Run, launch: SessionLaunch): Promise<Run> {
     const { runRepository, identifiers, clock, events } = this.dependencies;
 
-    const latestRun = await runRepository.findLatest(
-      previousRun.projectId,
-      previousRun.ticketNumber,
-    );
+    const ticketNumber = requireTicketNumber(previousRun);
+    const latestRun = await runRepository.findLatest(previousRun.projectId, ticketNumber);
     if (latestRun?.id !== previousRun.id) {
       throw new RunNotResumableError(
-        `Run ${previousRun.id} is not the latest run of #${previousRun.ticketNumber}`,
+        `Run ${previousRun.id} is not the latest run of #${ticketNumber}`,
       );
     }
 
     const run: Run = {
       id: identifiers.next(),
       projectId: previousRun.projectId,
-      ticketNumber: previousRun.ticketNumber,
+      ticketNumber,
       stage: previousRun.stage,
       ...(previousRun.skill === undefined ? {} : { skill: previousRun.skill }),
       mode: previousRun.mode,
@@ -468,4 +466,11 @@ export class RunStartService {
     const current = await this.dependencies.runRepository.findById(runId);
     return current?.state !== 'running';
   }
+}
+
+function requireTicketNumber(run: Run): number {
+  if (run.ticketNumber === null) {
+    throw new RunNotResumableError(`Run ${run.id} has no ticket and cannot be continued`);
+  }
+  return run.ticketNumber;
 }

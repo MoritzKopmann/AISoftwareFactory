@@ -36,10 +36,14 @@ export function createShowArtifactTool(artifactService: ArtifactService): AgentT
         };
       }
       const { artifactId, title } = parsed.data;
+      const { ticketNumber } = runContext;
+      if (ticketNumber === null) {
+        return { text: 'Nothing published. This run has no ticket.' };
+      }
       try {
         const artifact = await artifactService.publish({
           projectId: runContext.projectId,
-          ticketNumber: runContext.ticketNumber,
+          ticketNumber,
           runId: runContext.runId,
           worktreePath: runContext.worktreePath,
           artifactId,

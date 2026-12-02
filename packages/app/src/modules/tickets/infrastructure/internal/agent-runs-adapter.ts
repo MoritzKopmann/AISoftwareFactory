@@ -7,7 +7,9 @@ export class AgentRunsAdapter implements RunPort {
   ) {}
 
   async activeRunTicketNumbers(projectId: string): Promise<ReadonlyArray<number>> {
-    return (await this.agentRuns.activeRuns(projectId)).map(({ run }) => run.ticketNumber);
+    return (await this.agentRuns.activeRuns(projectId)).flatMap(({ run }) =>
+      run.ticketNumber === null ? [] : [run.ticketNumber],
+    );
   }
 
   settle(runId: string): Promise<void> {
@@ -15,10 +17,8 @@ export class AgentRunsAdapter implements RunPort {
   }
 
   async waitsOf(projectId: string): Promise<ReadonlyArray<RunWait>> {
-    return (await this.agentRuns.activeWaits(projectId)).map(({ ticketNumber, kind, since }) => ({
-      ticketNumber,
-      kind,
-      since,
-    }));
+    return (await this.agentRuns.activeWaits(projectId)).flatMap(({ ticketNumber, kind, since }) =>
+      ticketNumber === null ? [] : [{ ticketNumber, kind, since }],
+    );
   }
 }

@@ -21,6 +21,7 @@ describe('skillFor', () => {
     ['implement', ['bug', 'spike'], 'aisf:implement-bug-ticket'],
     ['implement', ['bug', 'onboard'], 'aisf:implement-bug-ticket'],
     ['create', ['ui'], 'aisf:create-ticket'],
+    ['run-app', [], 'aisf:run-app'],
   ] as const)('should pick the skill for stage %s and types %j', (stage, types, skill) => {
     expect(skillFor(stage, types)).toBe(skill);
   });

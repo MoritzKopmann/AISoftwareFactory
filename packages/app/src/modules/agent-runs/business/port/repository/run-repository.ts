@@ -8,6 +8,8 @@ export interface RunRepository {
   findById(runId: string): Promise<Run | undefined>;
   listActive(projectId: string): Promise<ReadonlyArray<Run>>;
   findLatest(projectId: string, ticketNumber: number): Promise<Run | undefined>;
+  /** The latest run of the project that has no ticket. */
+  findLatestApplication(projectId: string): Promise<Run | undefined>;
   listByState(state: Run['state']): Promise<ReadonlyArray<Run>>;
   recordEnding(
     runId: string,

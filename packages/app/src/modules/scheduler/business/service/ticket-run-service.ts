@@ -238,6 +238,9 @@ export class TicketRunService {
       throw new RunNotAnswerableError(`Run ${runId} cannot take this answer`);
     }
     const { projectId, ticketNumber } = run;
+    if (ticketNumber === null) {
+      throw new RunNotAnswerableError(`Run ${runId} has no ticket`);
+    }
 
     const latestRun = await runPort.latestRun(projectId, ticketNumber);
     if (latestRun?.id !== runId) {
@@ -265,6 +268,9 @@ export class TicketRunService {
       throw new RunNotAnswerableError(`Run ${runId} was stopped`);
     }
     const { projectId, ticketNumber } = run;
+    if (ticketNumber === null) {
+      throw new RunNotAnswerableError(`Run ${runId} has no ticket`);
+    }
 
     const latestRun = await runPort.latestRun(projectId, ticketNumber);
     if (latestRun?.id !== runId) {
@@ -292,6 +298,9 @@ export class TicketRunService {
       return;
     }
     for (const { runId, ticketNumber, heldAnswer } of await runPort.pausedRuns(projectId)) {
+      if (ticketNumber === null) {
+        continue;
+      }
       const key = `${projectId}#${ticketNumber}`;
       if (this.ticketsBeingStarted.has(key)) {
         continue;
