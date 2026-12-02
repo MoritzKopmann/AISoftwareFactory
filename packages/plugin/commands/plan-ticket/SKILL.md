@@ -24,16 +24,10 @@ Seat: senior developer in the project's stack. Turn a ticket at `status: plan` i
   - Optimise for homogeneity: a second way to do what the project already does is a defect. Argue from precedent, citing code by name.
   - Prefer reduction to addition within the criteria.
   - Name the data loss and security failure modes, with their blast radius.
-- **Core first.** The core is the happy path plus architecture, placement and patterns. Every edge or error case outside data loss and security is an **other case**.
-  - Ask the core first.
-  - Data loss and security cases go into the plan and specs unasked.
-  - An other case gets no question of its own.
-  - Once every core decision is settled, at most one **pick list** question holds every other case: the cases numbered in a figure; cards `All` and `None`; the text field takes the picked numbers and any case the human names.
-  - No other case → no pick list.
-  - A case the human names goes in.
-  - Show this session's own list, even when create-ticket showed one for the same ticket.
-  - An other case found after the list was answered (critic, Reopen, a later round) → a second pick list next round.
-  - A case not picked: named in the final report only. The plan and specs do not mention it. No issue is created for it.
+- **Core first.** Ask the core first: happy path, architecture, placement, patterns. Data loss and security cases go into the plan and specs unasked. Any other edge or error case is an **other case**: no question of its own.
+  - Once every core decision is settled, at most one **pick list** question holds every other case, numbered in a figure; cards `All` and `None`; the text field takes picked numbers and any case the human names, which goes in. No other case → no pick list.
+  - Show this session's own list, even when create-ticket showed one for the same ticket. A case found after the list was answered (critic, Reopen, a later round) → a second pick list next round.
+  - A case not picked: named in the final report only, never in plan or specs, no issue.
 - **Scope** is the acceptance criteria. Test: would a criterion fail without this?
   - Yes → in scope. Work forced beyond a criterion's text is a necessary extension; its question names the reason ("AC2 fails without it").
   - No → not asked. One line under Out of scope, **Noticed, not planned**. That line never holds an edge or error case: Core first owns those.
@@ -95,8 +89,7 @@ Seat: senior developer in the project's stack. Turn a ticket at `status: plan` i
   - Phases shape the rounds; a later-phase question depending on nothing open may come early.
   - Settled rows are confirmed by submitting; a veto turns one into a question next round.
   - Pushback: at most once per answer, on one ground (hard ban or placement breach, a second way, more than the criteria need, a data loss or security case), as a pushback card. Reaffirmed → the ledger line gets `· pushback: round M, reaffirmed`, never pushed again, listed under Risks as a knowing override.
-  - The pick list of Core first is its own round, once every phase decision is settled. No other case → no pick list. A case found after the list → a second pick list next round.
-  - The pick list's ledger line: `Cases · picked: <numbers and named cases> · not picked: <cases> · assumes: … · round N`.
+  - Pick list (Core first): its own round once every phase decision is settled; no other case → no pick list; a case found after the list → a second pick list next round. Ledger line: `Cases · picked: <numbers and named cases> · not picked: <cases> · assumes: … · round N`.
   - Reopen: an answer contradicting a settled `assumes:` or changing a layer an earlier phase settled reopens that decision next round, naming the answer. Re-scan once per round.
 - **Uses**: `aisf:questionnaire`, `aisf:github-issue`.
 - **Done**: every criterion has its flow, landing module and data settled in the ledger; the pick list is answered or no other case exists.
