@@ -1,7 +1,7 @@
 export type AgentToolContext = {
   readonly runId: string;
   readonly projectId: string;
-  readonly ticketNumber: number;
+  readonly ticketNumber: number | null;
   readonly worktreePath: string;
 };
 

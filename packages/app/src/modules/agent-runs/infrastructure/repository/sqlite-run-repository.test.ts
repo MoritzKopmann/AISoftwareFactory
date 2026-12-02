@@ -493,4 +493,97 @@ describe('SqliteRunRepository', () => {
       expect(await repository.listPaused('a/a')).toEqual([]);
     });
   });
+
+  describe('application runs', () => {
+    const applicationRunFields = {
+      projectId: 'moritz/aisf',
+      ticketNumber: null,
+      stage: 'run-app',
+    } as const;
+
+    async function insertEndedApplication({
+      id,
+      startedAt,
+      ending = { kind: 'finished' },
+    }: {
+      readonly id: string;
+      readonly startedAt: string;
+      readonly ending?: RunEnding;
+    }): Promise<void> {
+      await repository.insert(buildRun({ ...applicationRunFields, id, startedAt }));
+      await repository.recordEnding(id, ending, startedAt);
+    }
+
+    it('should throw RunAlreadyActiveError naming the application session when the project already runs one', async () => {
+      await repository.insert(buildRun({ ...applicationRunFields, id: 'app-1' }));
+
+      const secondInsert = repository.insert(buildRun({ ...applicationRunFields, id: 'app-2' }));
+
+      await expect(secondInsert).rejects.toThrow(
+        new RunAlreadyActiveError('moritz/aisf already has a running application session'),
+      );
+    });
+
+    it('should store both runs when a ticket run and an application run run side by side', async () => {
+      await repository.insert(buildRun({ id: 'ticket', ticketNumber: 141 }));
+
+      await repository.insert(buildRun({ ...applicationRunFields, id: 'app' }));
+
+      expect(await repository.listActive('moritz/aisf')).toHaveLength(2);
+    });
+
+    it('should return the newer ticket-less run when findLatestApplication is called', async () => {
+      await insertEndedApplication({ id: 'app-old', startedAt: '2026-10-01T10:00:00.000Z' });
+      await insertEndedApplication({ id: 'app-new', startedAt: '2026-10-02T10:00:00.000Z' });
+      await repository.insert(
+        buildRun({ id: 'ticket', ticketNumber: 141, startedAt: '2026-10-03T10:00:00.000Z' }),
+      );
+
+      const latestRun = await repository.findLatestApplication('moritz/aisf');
+
+      expect(latestRun?.id).toBe('app-new');
+      expect(latestRun?.ticketNumber).toBeNull();
+    });
+
+    it('should return undefined from findLatestApplication when the project has only ticket runs', async () => {
+      await repository.insert(buildRun({ ticketNumber: 141 }));
+
+      const latestRun = await repository.findLatestApplication('moritz/aisf');
+
+      expect(latestRun).toBeUndefined();
+    });
+
+    it('should return undefined from findLatest when the project has only an application run', async () => {
+      await repository.insert(buildRun(applicationRunFields));
+
+      const latestRun = await repository.findLatest('moritz/aisf', 141);
+
+      expect(latestRun).toBeUndefined();
+    });
+
+    it('should list the application run when the latest one ended usage-limit', async () => {
+      await insertEndedApplication({
+        id: 'app',
+        startedAt: '2026-10-01T10:00:00.000Z',
+        ending: { kind: 'usage-limit', reason: 'limit' },
+      });
+
+      const pausedRuns = await repository.listPaused('moritz/aisf');
+
+      expect(pausedRuns.map((run) => run.id)).toEqual(['app']);
+    });
+
+    it('should leave out an older application run when a newer one exists', async () => {
+      await insertEndedApplication({
+        id: 'app-old',
+        startedAt: '2026-10-01T10:00:00.000Z',
+        ending: { kind: 'usage-limit', reason: 'limit' },
+      });
+      await insertEndedApplication({ id: 'app-new', startedAt: '2026-10-02T10:00:00.000Z' });
+
+      const pausedRuns = await repository.listPaused('moritz/aisf');
+
+      expect(pausedRuns).toEqual([]);
+    });
+  });
 });

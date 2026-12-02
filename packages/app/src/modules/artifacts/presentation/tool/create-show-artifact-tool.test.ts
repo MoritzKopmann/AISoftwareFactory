@@ -107,4 +107,14 @@ describe('createShowArtifactTool', () => {
 
     expect(textResult(result).text).toContain('title');
   });
+
+  it('should publish nothing and not wait when the run has no ticket', async () => {
+    const result = await tool.execute(
+      { artifactId: 'plan', title: 'Plan review' },
+      { ...runContext, ticketNumber: null },
+    );
+
+    expect(result).toEqual({ text: 'Nothing published. This run has no ticket.' });
+    expect(await artifactRepository.listForTicket('o/n', 7)).toEqual([]);
+  });
 });

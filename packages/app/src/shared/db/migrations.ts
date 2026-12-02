@@ -171,4 +171,103 @@ export const migrations: ReadonlyArray<Migration> = [
       ALTER TABLE runs ADD COLUMN skill TEXT;
     `,
   },
+  {
+    version: 14,
+    name: 'runs-nullable-ticket',
+    // SQLite cannot drop NOT NULL from a column, so the table is rebuilt.
+    sql: `
+      CREATE TABLE runs_rebuilt (
+        id TEXT PRIMARY KEY,
+        project_id TEXT NOT NULL,
+        ticket_number INTEGER,
+        stage TEXT NOT NULL,
+        mode TEXT NOT NULL,
+        session_id TEXT NOT NULL,
+        worktree_path TEXT NOT NULL,
+        branch_name TEXT NOT NULL,
+        state TEXT NOT NULL,
+        ending_kind TEXT,
+        ending_reason TEXT,
+        escalation_kind TEXT,
+        blocker_number INTEGER,
+        tool_name TEXT,
+        tool_input TEXT,
+        started_at TEXT NOT NULL,
+        ended_at TEXT,
+        settled_at TEXT,
+        waiting_kind TEXT,
+        waiting_request TEXT,
+        waiting_since TEXT,
+        checkpoint_artifact_id TEXT,
+        checkpoint_page_title TEXT,
+        checkpoint_page_url TEXT,
+        held_answer TEXT,
+        skill TEXT
+      );
+      INSERT INTO runs_rebuilt (
+        id,
+        project_id,
+        ticket_number,
+        stage,
+        mode,
+        session_id,
+        worktree_path,
+        branch_name,
+        state,
+        ending_kind,
+        ending_reason,
+        escalation_kind,
+        blocker_number,
+        tool_name,
+        tool_input,
+        started_at,
+        ended_at,
+        settled_at,
+        waiting_kind,
+        waiting_request,
+        waiting_since,
+        checkpoint_artifact_id,
+        checkpoint_page_title,
+        checkpoint_page_url,
+        held_answer,
+        skill
+      )
+      SELECT
+        id,
+        project_id,
+        ticket_number,
+        stage,
+        mode,
+        session_id,
+        worktree_path,
+        branch_name,
+        state,
+        ending_kind,
+        ending_reason,
+        escalation_kind,
+        blocker_number,
+        tool_name,
+        tool_input,
+        started_at,
+        ended_at,
+        settled_at,
+        waiting_kind,
+        waiting_request,
+        waiting_since,
+        checkpoint_artifact_id,
+        checkpoint_page_title,
+        checkpoint_page_url,
+        held_answer,
+        skill
+      FROM runs;
+      DROP TABLE runs;
+      ALTER TABLE runs_rebuilt RENAME TO runs;
+      CREATE UNIQUE INDEX runs_one_running_per_ticket
+        ON runs (project_id, ticket_number)
+        WHERE state = 'running';
+      CREATE UNIQUE INDEX runs_one_running_application_per_project
+        ON runs (project_id)
+        WHERE ticket_number IS NULL AND state = 'running';
+    `,
+  },
 ];

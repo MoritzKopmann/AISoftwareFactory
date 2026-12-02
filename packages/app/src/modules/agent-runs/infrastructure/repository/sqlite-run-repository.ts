@@ -11,7 +11,7 @@ import type { RunRepository } from '../../business/port/repository/run-repositor
 type RunRow = {
   readonly id: string;
   readonly project_id: string;
-  readonly ticket_number: number;
+  readonly ticket_number: number | null;
   readonly stage: string;
   readonly skill: string | null;
   readonly mode: string;
@@ -201,7 +201,9 @@ export class SqliteRunRepository implements RunRepository {
     } catch (error) {
       if (isUniqueConstraintViolation(error)) {
         throw new RunAlreadyActiveError(
-          `${run.projectId} already has a running run for #${run.ticketNumber}`,
+          run.ticketNumber === null
+            ? `${run.projectId} already has a running application session`
+            : `${run.projectId} already has a running run for #${run.ticketNumber}`,
         );
       }
       throw error;
@@ -248,6 +250,22 @@ export class SqliteRunRepository implements RunRepository {
       `,
       )
       .get(projectId, ticketNumber) as unknown as RunRow | undefined;
+
+    return row === undefined ? undefined : toRun(row);
+  }
+
+  async findLatestApplication(projectId: string): Promise<Run | undefined> {
+    const row = this.database
+      .prepare(
+        `
+        ${selectRunColumns}
+        WHERE project_id = ?
+          AND ticket_number IS NULL
+        ORDER BY started_at DESC
+        LIMIT 1
+      `,
+      )
+      .get(projectId) as unknown as RunRow | undefined;
 
     return row === undefined ? undefined : toRun(row);
   }
@@ -402,7 +420,7 @@ export class SqliteRunRepository implements RunRepository {
             SELECT latest.id
             FROM runs AS latest
             WHERE latest.project_id = runs.project_id
-              AND latest.ticket_number = runs.ticket_number
+              AND latest.ticket_number IS runs.ticket_number
             ORDER BY latest.started_at DESC
             LIMIT 1
           )

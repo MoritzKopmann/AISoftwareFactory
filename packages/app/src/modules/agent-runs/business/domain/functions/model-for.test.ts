@@ -22,4 +22,8 @@ describe('modelFor', () => {
   it('should return the implement model when the run uses aisf:implement-bug-ticket', () => {
     expect(modelFor({ stage: 'implement', skill: 'aisf:implement-bug-ticket' })).toBe('sonnet');
   });
+
+  it('should return sonnet when the run is a run-app run', () => {
+    expect(modelFor({ stage: 'run-app' })).toBe('sonnet');
+  });
 });

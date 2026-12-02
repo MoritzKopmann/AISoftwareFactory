@@ -4,7 +4,7 @@ import type { ReviewedTicket } from '../types/reviewed-ticket.js';
 
 export function findMergeablePullRequests(
   tickets: ReadonlyArray<ReviewedTicket>,
-  activeRuns: ReadonlyArray<{ readonly ticketNumber: number }>,
+  activeRuns: ReadonlyArray<{ readonly ticketNumber: number | null }>,
 ): ReadonlyArray<MergeablePullRequest> {
   const activeTicketNumbers = new Set(activeRuns.map((run) => run.ticketNumber));
   return tickets.flatMap((ticket) => {

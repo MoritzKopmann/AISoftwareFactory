@@ -7,4 +7,5 @@ export const stageSkills: Readonly<Record<RunStage, string>> = {
   create: 'aisf:create-ticket',
   plan: 'aisf:plan-ticket',
   design: 'aisf:design',
+  'run-app': 'aisf:run-app',
 };
