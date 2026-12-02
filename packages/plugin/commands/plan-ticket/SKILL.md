@@ -23,10 +23,14 @@ Seat: senior developer in the project's stack. Turn a ticket at `status: plan` i
   - Enforce `project-architecture`'s rules and name every change in its terms.
   - Optimise for homogeneity: a second way to do what the project already does is a defect. Argue from precedent, citing code by name.
   - Prefer reduction to addition within the criteria.
-  - Name the failure modes the criteria need, with their blast radius.
+  - Name the data loss and security failure modes, with their blast radius.
+- **Core first.** Ask the core first: happy path, architecture, placement, patterns. Data loss and security cases go into the plan and specs unasked. Any other edge or error case is an **other case**: no question of its own.
+  - Once every core decision is settled, at most one **pick list** question holds every other case, numbered in a figure; cards `All` and `None`; the text field takes picked numbers and any case the human names, which goes in. No other case → no pick list.
+  - Show this session's own list, even when create-ticket showed one for the same ticket. A case found after the list was answered (critic, Reopen, a later round) → a second pick list next round.
+  - A case not picked: named in the final report only, never in plan or specs, no issue.
 - **Scope** is the acceptance criteria. Test: would a criterion fail without this?
   - Yes → in scope. Work forced beyond a criterion's text is a necessary extension; its question names the reason ("AC2 fails without it").
-  - No → not asked. One line under Out of scope, **Noticed, not planned**.
+  - No → not asked. One line under Out of scope, **Noticed, not planned**. That line never holds an edge or error case: Core first owns those.
   - Skip every module, layer and phase the criteria need no change in.
 
 ## Steps
@@ -84,15 +88,16 @@ Seat: senior developer in the project's stack. Turn a ticket at `status: plan` i
   - The map stays current every round; a changed path is not asked again.
   - Phases shape the rounds; a later-phase question depending on nothing open may come early.
   - Settled rows are confirmed by submitting; a veto turns one into a question next round.
-  - Pushback: at most once per answer, on one ground (hard ban or placement breach, a second way, more than the criteria need, a named failure mode), as a pushback card. Reaffirmed → the ledger line gets `· pushback: round M, reaffirmed`, never pushed again, listed under Risks as a knowing override.
+  - Pushback: at most once per answer, on one ground (hard ban or placement breach, a second way, more than the criteria need, a data loss or security case), as a pushback card. Reaffirmed → the ledger line gets `· pushback: round M, reaffirmed`, never pushed again, listed under Risks as a knowing override.
+  - Pick list (Core first): its own round once every phase decision is settled; no other case → no pick list; a case found after the list → a second pick list next round. Ledger line: `Cases · picked: <numbers and named cases> · not picked: <cases> · assumes: … · round N`.
   - Reopen: an answer contradicting a settled `assumes:` or changing a layer an earlier phase settled reopens that decision next round, naming the answer. Re-scan once per round.
 - **Uses**: `aisf:questionnaire`, `aisf:github-issue`.
-- **Done**: every criterion has its flow, landing module and data settled in the ledger.
+- **Done**: every criterion has its flow, landing module and data settled in the ledger; the pick list is answered or no other case exists.
 - **Output**: ledger.
 - **Exits**:
   - fresh round 1 (never a spike resume) and the ticket-split rule fires → 5
   - a decision needs real experience first → 6
-  - no decision in scope open, every criterion has its flow, landing module and data in the ledger → 7
+  - no decision in scope open, every criterion has its flow, landing module and data in the ledger, and the pick list is answered or no other case exists → 7
 
 ### 5. Split the ticket
 
@@ -139,7 +144,7 @@ Seat: senior developer in the project's stack. Turn a ticket at `status: plan` i
 - **Uses**: critic agent.
 - **Done**: every objection is shared or rejected.
 - **Exits**:
-  - an objection is shared → 4, as a question next round; then 7 Split, 8 Critic and 9 Confirm run again. The ledger stays; the draft split is void.
+  - an objection is shared → 4, as a question next round (an other case: as the second pick list); then 7 Split, 8 Critic and 9 Confirm run again. The ledger stays; the draft split is void.
   - every objection is rejected, none shared → 9
 
 ### 9. Confirm
@@ -192,10 +197,10 @@ Seat: senior developer in the project's stack. Turn a ticket at `status: plan` i
   - UI only: the UI spec goes on the ticket, its type becomes `type: ui`, guard `plan → backlog`; with `project-design`, `plan → idea`.
 - **Uses**: `aisf:github-issue`.
 - **Done**: plan on the ticket, every sub-issue posted, status moved.
-- **Output**: report of every number and what `aisf:implement-ticket` picks up next. For a UI ticket: with `project-design` it starts its design run by itself, else it needs a design before `aisf:ui-ticket <n>`.
+- **Output**: report of every number and what `aisf:implement-ticket` picks up next. For a UI ticket: with `project-design` it starts its design run by itself, else it needs a design before `aisf:ui-ticket <n>`. The report also names each case not picked, from the `Cases` ledger lines.
 - **Exits**:
   - plan on the ticket, every sub-issue posted, status moved → done
 
 ## Output
 
-The plan on the ticket and one spec per sub-issue; or plan parts under `<n>`; or a spike with `## Planning so far`. And a report of every number.
+The plan on the ticket and one spec per sub-issue; or plan parts under `<n>`; or a spike with `## Planning so far`. And a report of every number and each case not picked.
