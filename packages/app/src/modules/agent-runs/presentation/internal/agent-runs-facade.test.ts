@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { ConflictError } from '../../../../shared/errors.js';
 import { RunAlreadyActiveError } from '../../business/errors/run-already-active-error.js';
+import { RunTargetNotFoundError } from '../../business/errors/run-target-not-found-error.js';
+import { NotFoundError } from '../../../../shared/errors.js';
 import type { Run } from '../../business/domain/types/run.js';
 import { CommandLabelService } from '../../business/service/command-label-service.js';
 import { RunAnswerService } from '../../business/service/run-answer-service.js';
@@ -109,5 +111,76 @@ describe('AgentRunsFacade messages', () => {
     await runRepository.insert(buildRun());
 
     expect(await facade.heldMessage('run-1')).toBeNull();
+  });
+});
+
+describe('AgentRunsFacade application runs', () => {
+  const applicationRun = buildRun({ ticketNumber: null });
+
+  function facadeWith(services: {
+    startApplication?: (request: unknown) => Promise<Run>;
+    readLatestApplication?: (projectId: string) => Promise<Run | undefined>;
+  }): AgentRunsFacade {
+    return new AgentRunsFacade({
+      runStartService: { startApplication: services.startApplication },
+      runQueryService: { readLatestApplication: services.readLatestApplication },
+    } as unknown as AgentRunsFacadeServices);
+  }
+
+  it('should pass the request to the service and return started when an application run starts', async () => {
+    const requests: unknown[] = [];
+    const facade = facadeWith({
+      startApplication: async (request) => {
+        requests.push(request);
+        return applicationRun;
+      },
+    });
+
+    const result = await facade.startApplication({
+      projectId: 'acme/shop',
+      instruction: 'use port 4000',
+    });
+
+    expect(requests).toEqual([{ projectId: 'acme/shop', instruction: 'use port 4000' }]);
+    expect(result).toEqual({ kind: 'started', run: toRunDto(applicationRun) });
+  });
+
+  it('should return already-active when the application run is already running', async () => {
+    const facade = facadeWith({
+      startApplication: async () => {
+        throw new RunAlreadyActiveError('acme/shop already has a running run');
+      },
+    });
+
+    const result = await facade.startApplication({ projectId: 'acme/shop' });
+
+    expect(result).toEqual({
+      kind: 'already-active',
+      message: 'acme/shop already has a running run',
+    });
+  });
+
+  it('should reject with a NotFoundError when the project is unknown', async () => {
+    const facade = facadeWith({
+      startApplication: async () => {
+        throw new RunTargetNotFoundError('Project acme/none is unknown');
+      },
+    });
+
+    await expect(facade.startApplication({ projectId: 'acme/none' })).rejects.toBeInstanceOf(
+      NotFoundError,
+    );
+  });
+
+  it('should return the run dto when the latest application run exists', async () => {
+    const facade = facadeWith({ readLatestApplication: async () => applicationRun });
+
+    expect(await facade.latestApplicationRun('acme/shop')).toEqual(toRunDto(applicationRun));
+  });
+
+  it('should return undefined when there is no application run', async () => {
+    const facade = facadeWith({ readLatestApplication: async () => undefined });
+
+    expect(await facade.latestApplicationRun('acme/shop')).toBeUndefined();
   });
 });

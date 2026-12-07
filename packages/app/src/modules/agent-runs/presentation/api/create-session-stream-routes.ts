@@ -1,4 +1,4 @@
-import { Hono } from 'hono';
+import { type Context, Hono } from 'hono';
 import { streamSSE } from 'hono/streaming';
 import { ticketNumberParameterSchema } from '../../../../shared/http.js';
 import type { TicketSessionWatchEvent } from '../../business/domain/types/ticket-session-watch.js';
@@ -20,47 +20,56 @@ export function createSessionStreamRoutes(runQueryService: RunQueryService): Hon
     }
 
     const projectId = `${context.req.param('owner')}/${context.req.param('name')}`;
-    return streamSSE(context, async (stream) => {
-      let closed = false;
-      let finished = false;
-      let unsubscribe: () => void = () => undefined;
-      let wake: () => void = () => undefined;
-      let writes: Promise<void> = Promise.resolve();
-      const heartbeat = setInterval(() => {
-        void stream.write(': ping\n\n').catch(() => undefined);
-      }, heartbeatIntervalMilliseconds);
+    return streamSessionFrames(context, (send) =>
+      runQueryService.watchTicketSession(projectId, parsedNumber.data, send),
+    );
+  });
+}
 
-      const close = (): void => {
-        closed = true;
-        clearInterval(heartbeat);
-        unsubscribe();
-        wake();
-      };
-      stream.onAbort(close);
+export function streamSessionFrames(
+  context: Context,
+  watch: (onEvent: (event: TicketSessionWatchEvent) => void) => Promise<() => void>,
+): Response {
+  return streamSSE(context, async (stream) => {
+    let closed = false;
+    let finished = false;
+    let unsubscribe: () => void = () => undefined;
+    let wake: () => void = () => undefined;
+    let writes: Promise<void> = Promise.resolve();
+    const heartbeat = setInterval(() => {
+      void stream.write(': ping\n\n').catch(() => undefined);
+    }, heartbeatIntervalMilliseconds);
 
-      const send = (event: TicketSessionWatchEvent): void => {
-        if (finished) {
-          return;
-        }
-        const data = JSON.stringify(toSessionStreamFrame(event));
-        writes = writes.then(() => stream.writeSSE({ data })).catch(() => undefined);
-        if (lastEventKinds.includes(event.kind)) {
-          finished = true;
-          void writes.then(close);
-        }
-      };
+    const close = (): void => {
+      closed = true;
+      clearInterval(heartbeat);
+      unsubscribe();
+      wake();
+    };
+    stream.onAbort(close);
 
-      try {
-        unsubscribe = await runQueryService.watchTicketSession(projectId, parsedNumber.data, send);
-        if (closed) {
-          return;
-        }
-        await new Promise<void>((resolve) => {
-          wake = resolve;
-        });
-      } finally {
-        close();
+    const send = (event: TicketSessionWatchEvent): void => {
+      if (finished) {
+        return;
       }
-    });
+      const data = JSON.stringify(toSessionStreamFrame(event));
+      writes = writes.then(() => stream.writeSSE({ data })).catch(() => undefined);
+      if (lastEventKinds.includes(event.kind)) {
+        finished = true;
+        void writes.then(close);
+      }
+    };
+
+    try {
+      unsubscribe = await watch(send);
+      if (closed) {
+        return;
+      }
+      await new Promise<void>((resolve) => {
+        wake = resolve;
+      });
+    } finally {
+      close();
+    }
   });
 }

@@ -13,6 +13,7 @@ import type { PausedRunDto } from '../dto/internal/paused-run-dto.js';
 import type { RunAnswerDto } from '../dto/internal/run-answer-dto.js';
 import type { RunDto } from '../dto/internal/run-dto.js';
 import type { SendMessageResultDto } from '../dto/internal/send-message-result-dto.js';
+import type { StartApplicationRequestDto } from '../dto/internal/start-application-request-dto.js';
 import type { StartRunRequestDto } from '../dto/internal/start-run-request-dto.js';
 import type { StartRunResultDto } from '../dto/internal/start-run-result-dto.js';
 import {
@@ -21,6 +22,7 @@ import {
   toPausedRunDto,
   toRunAnswer,
   toRunDto,
+  toStartApplicationRequest,
   toStartRunRequest,
 } from '../dto/mapper/run-mapper.js';
 import type { AgentRunsApi } from './agent-runs-api.js';
@@ -39,6 +41,20 @@ export class AgentRunsFacade implements AgentRunsApi {
   async start(request: StartRunRequestDto): Promise<StartRunResultDto> {
     try {
       const run = await this.services.runStartService.start(toStartRunRequest(request));
+      return { kind: 'started', run: toRunDto(run) };
+    } catch (error) {
+      if (error instanceof RunAlreadyActiveError) {
+        return { kind: 'already-active', message: error.message };
+      }
+      throw error;
+    }
+  }
+
+  async startApplication(request: StartApplicationRequestDto): Promise<StartRunResultDto> {
+    try {
+      const run = await this.services.runStartService.startApplication(
+        toStartApplicationRequest(request),
+      );
       return { kind: 'started', run: toRunDto(run) };
     } catch (error) {
       if (error instanceof RunAlreadyActiveError) {
@@ -104,6 +120,11 @@ export class AgentRunsFacade implements AgentRunsApi {
 
   async latestRun(projectId: string, ticketNumber: number): Promise<RunDto | undefined> {
     const run = await this.services.runQueryService.readLatest(projectId, ticketNumber);
+    return run === undefined ? undefined : toRunDto(run);
+  }
+
+  async latestApplicationRun(projectId: string): Promise<RunDto | undefined> {
+    const run = await this.services.runQueryService.readLatestApplication(projectId);
     return run === undefined ? undefined : toRunDto(run);
   }
 

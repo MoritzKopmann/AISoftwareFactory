@@ -11,6 +11,7 @@ import {
   FakeRunTranscripts,
   FakeSessionFeed,
 } from '../../testing/fake-agent-runs-ports.js';
+import { createApplicationSessionStreamRoutes } from './create-application-session-stream-routes.js';
 import { createSessionStreamRoutes } from './create-session-stream-routes.js';
 
 const prompt: SessionEntry = { kind: 'prompt', id: 'm1#0', text: 'Go' };
@@ -154,5 +155,68 @@ describe('createSessionStreamRoutes', () => {
     ];
 
     expect(frames.map((frame) => sessionStreamFrameSchema.parse(frame))).toEqual(frames);
+  });
+});
+
+describe('createApplicationSessionStreamRoutes', () => {
+  const applicationUrl = '/api/projects/o/r/app-session/session';
+
+  async function createApplicationSubject(run?: Parameters<typeof buildRun>[0]) {
+    const runRepository = new FakeRunRepository();
+    if (run !== undefined) {
+      await runRepository.insert(
+        buildRun({ projectId: 'o/r', ticketNumber: null, worktreePath: '/w/repo/app', ...run }),
+      );
+    }
+    const runTranscripts = new FakeRunTranscripts();
+    const sessionFeed = new FakeSessionFeed();
+    const service = new RunQueryService({
+      runRepository,
+      runTranscripts,
+      sessionFeed,
+      commandLabelService: new CommandLabelService({
+        commandLabelRepository: new FakeCommandLabelRepository(),
+        commandLabeler: new FakeCommandLabeler(),
+      }),
+    });
+    return { app: createApplicationSessionStreamRoutes(service), runTranscripts, sessionFeed };
+  }
+
+  it('should stream one no-session frame when the project has no application run', async () => {
+    const { app } = await createApplicationSubject();
+
+    const response = await app.request(applicationUrl);
+
+    expect(parseFrames(await response.text())).toEqual([{ kind: 'no-session' }]);
+  });
+
+  it('should stream snapshot then ended when the application run has ended', async () => {
+    const { app, runTranscripts } = await createApplicationSubject({ state: 'ended' });
+    runTranscripts.sessionEntries = [prompt];
+
+    const response = await app.request(applicationUrl);
+
+    expect(parseFrames(await response.text())).toEqual([
+      { kind: 'snapshot', entries: [prompt], root: '/w/repo/app', generating: false },
+      { kind: 'ended' },
+    ]);
+  });
+
+  it('should stream snapshot then entry and stay open when the application run is live', async () => {
+    const { app, runTranscripts, sessionFeed } = await createApplicationSubject({});
+    runTranscripts.sessionEntries = [prompt];
+    sessionFeed.publish('run-1', { kind: 'entry', entry: prompt });
+
+    const response = await app.request(applicationUrl);
+    const body = response.text();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    sessionFeed.publish('run-1', { kind: 'entry', entry: text });
+    sessionFeed.end('run-1');
+
+    expect(parseFrames(await body)).toEqual([
+      { kind: 'snapshot', entries: [prompt], root: '/w/repo/app', generating: false },
+      { kind: 'entry', entry: text },
+      { kind: 'ended' },
+    ]);
   });
 });

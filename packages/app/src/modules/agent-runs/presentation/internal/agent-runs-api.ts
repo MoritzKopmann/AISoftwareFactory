@@ -5,6 +5,7 @@ import type { PausedRunDto } from '../dto/internal/paused-run-dto.js';
 import type { RunAnswerDto } from '../dto/internal/run-answer-dto.js';
 import type { RunDto } from '../dto/internal/run-dto.js';
 import type { SendMessageResultDto } from '../dto/internal/send-message-result-dto.js';
+import type { StartApplicationRequestDto } from '../dto/internal/start-application-request-dto.js';
 import type { StartRunRequestDto } from '../dto/internal/start-run-request-dto.js';
 import type { StartRunResultDto } from '../dto/internal/start-run-result-dto.js';
 
@@ -17,11 +18,13 @@ import type { StartRunResultDto } from '../dto/internal/start-run-result-dto.js'
  */
 export interface AgentRunsApi {
   start(request: StartRunRequestDto): Promise<StartRunResultDto>;
+  startApplication(request: StartApplicationRequestDto): Promise<StartRunResultDto>;
   answer(runId: string, answer: RunAnswerDto): Promise<AnswerRunResultDto>;
   findRun(runId: string): Promise<RunDto | undefined>;
   activeRuns(projectId: string): Promise<ReadonlyArray<ActiveRunDto>>;
   activeWaits(projectId: string): Promise<ReadonlyArray<ActiveWaitDto>>;
   latestRun(projectId: string, ticketNumber: number): Promise<RunDto | undefined>;
+  latestApplicationRun(projectId: string): Promise<RunDto | undefined>;
   pausedRuns(projectId: string): Promise<ReadonlyArray<PausedRunDto>>;
   holdAnswer(runId: string, answer: RunAnswerDto): Promise<void>;
   resumePaused(runId: string): Promise<AnswerRunResultDto>;

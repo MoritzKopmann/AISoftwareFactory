@@ -21,6 +21,14 @@ describe('createCheckpointTool', () => {
     expect(result).toEqual({ wait: { kind: 'checkpoint', request } });
   });
 
+  it('should name no ticket page and no ticket comment when described', () => {
+    const { description } = createCheckpointTool();
+
+    expect(description).not.toContain('ticket page');
+    expect(description).not.toMatch(/comment on the ticket/);
+    expect(description).toContain('no secrets');
+  });
+
   it('should describe when to use it, the pause, the public comment and the no-secrets rule', () => {
     const { description } = createCheckpointTool();
 
