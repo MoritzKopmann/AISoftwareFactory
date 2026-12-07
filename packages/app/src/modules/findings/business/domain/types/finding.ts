@@ -5,7 +5,7 @@ export type FindingState = 'open' | 'creating' | 'ticketed' | 'dismissed';
 export type Finding = {
   readonly id: number;
   readonly projectId: string;
-  readonly ticketNumber: number;
+  readonly ticketNumber?: number;
   readonly runId: string;
   readonly kind: FindingKind;
   readonly location: string;

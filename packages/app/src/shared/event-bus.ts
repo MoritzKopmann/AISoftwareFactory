@@ -78,7 +78,7 @@ export type DomainEvents = {
   };
   readonly 'finding.changed': {
     readonly projectId: string;
-    readonly ticketNumber: number;
+    readonly ticketNumber?: number;
     readonly findingId: number;
   };
   readonly 'artifact.published': {

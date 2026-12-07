@@ -5,7 +5,7 @@ export function toFindingResponse(finding: Finding): FindingResponse {
   return {
     id: finding.id,
     projectId: finding.projectId,
-    ticketNumber: finding.ticketNumber,
+    ...(finding.ticketNumber === undefined ? {} : { ticketNumber: finding.ticketNumber }),
     runId: finding.runId,
     kind: finding.kind,
     location: finding.location,
