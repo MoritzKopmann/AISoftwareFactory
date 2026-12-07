@@ -56,6 +56,8 @@ export function createSchedulerModule(
       | 'sendMessage'
       | 'holdMessage'
       | 'heldMessage'
+      | 'startApplication'
+      | 'latestApplicationRun'
     >;
     readonly usage: Pick<UsageApi, 'status'>;
   },

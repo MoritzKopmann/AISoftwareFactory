@@ -67,6 +67,10 @@ export class FakeRunPort implements RunPort {
   sentMessageResult: StartedRun | undefined;
   sendMessageFailure: Error | undefined;
   held: string | undefined;
+  latestApplication: LatestRun | undefined;
+  startApplicationFailure: Error | undefined;
+
+  readonly startApplicationRequests: Array<Parameters<RunPort['startApplication']>[0]> = [];
 
   readonly startRequests: Array<Parameters<RunPort['start']>[0]> = [];
 
@@ -81,6 +85,19 @@ export class FakeRunPort implements RunPort {
       throw this.startFailure;
     }
     return { id: 'run-1', startedAt: '2026-09-29T09:00:00.000Z' };
+  }
+
+  async startApplication(request: Parameters<RunPort['startApplication']>[0]): Promise<StartedRun> {
+    this.startApplicationRequests.push(request);
+    this.calls.push(`startApplication ${request.projectId}`);
+    if (this.startApplicationFailure !== undefined) {
+      throw this.startApplicationFailure;
+    }
+    return { id: 'run-1', startedAt: '2026-09-29T09:00:00.000Z' };
+  }
+
+  async latestApplicationRun(): Promise<LatestRun | undefined> {
+    return this.latestApplication;
   }
 
   async findRun(runId: string): Promise<RunRecord | undefined> {

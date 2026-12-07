@@ -16,6 +16,11 @@ export interface RunPort {
     readonly types: ReadonlyArray<TicketType>;
     readonly parentNumber?: number;
   }): Promise<StartedRun>;
+  startApplication(request: {
+    readonly projectId: string;
+    readonly instruction?: string;
+  }): Promise<StartedRun>;
+  latestApplicationRun(projectId: string): Promise<LatestRun | undefined>;
   answer(runId: string, answer: RunAnswer): Promise<StartedRun>;
   sendMessage(runId: string, text: string): Promise<StartedRun | undefined>;
   holdMessage(runId: string, text: string): Promise<void>;

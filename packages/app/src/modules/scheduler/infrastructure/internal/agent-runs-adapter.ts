@@ -24,6 +24,8 @@ export class AgentRunsAdapter implements RunPort {
       | 'sendMessage'
       | 'holdMessage'
       | 'heldMessage'
+      | 'startApplication'
+      | 'latestApplicationRun'
     >,
   ) {}
 
@@ -33,6 +35,22 @@ export class AgentRunsAdapter implements RunPort {
       throw new RunAlreadyActiveError(result.message);
     }
     return result.run;
+  }
+
+  async startApplication(request: Parameters<RunPort['startApplication']>[0]): Promise<StartedRun> {
+    const { projectId, instruction } = request;
+    const result = await this.agentRuns.startApplication({
+      projectId,
+      ...(instruction === undefined ? {} : { instruction }),
+    });
+    if (result.kind === 'already-active') {
+      throw new RunAlreadyActiveError(result.message);
+    }
+    return result.run;
+  }
+
+  latestApplicationRun(projectId: string): Promise<LatestRun | undefined> {
+    return this.agentRuns.latestApplicationRun(projectId);
   }
 
   async answer(runId: string, answer: RunAnswer): Promise<StartedRun> {
