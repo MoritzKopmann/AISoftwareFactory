@@ -7,6 +7,7 @@ import type {
   RunDto,
   AgentRunsApi,
   SendMessageResultDto,
+  StartApplicationRequestDto,
   StartRunRequestDto,
   StartRunResultDto,
 } from '../../agent-runs/index.js';
@@ -164,6 +165,8 @@ export class FakeAgentRunsApi implements Pick<
   | 'sendMessage'
   | 'holdMessage'
   | 'heldMessage'
+  | 'startApplication'
+  | 'latestApplicationRun'
 > {
   readonly calls: string[] = [];
   sendMessageResult: SendMessageResultDto = { kind: 'pushed' };
@@ -178,6 +181,9 @@ export class FakeAgentRunsApi implements Pick<
   activeRunDtos: ReadonlyArray<RunDto> = [];
   record: RunDto | undefined;
   latest: RunDto | undefined;
+  latestApplication: RunDto | undefined;
+  readonly startApplicationRequests: StartApplicationRequestDto[] = [];
+  startApplicationResult: StartRunResultDto = { kind: 'started', run: buildRunDto() };
   startResult: StartRunResultDto = { kind: 'started', run: buildRunDto() };
   answerResult: AnswerRunResultDto = {
     kind: 'answered',
@@ -234,5 +240,14 @@ export class FakeAgentRunsApi implements Pick<
 
   async latestRun(): Promise<RunDto | undefined> {
     return this.latest;
+  }
+
+  async startApplication(request: StartApplicationRequestDto): Promise<StartRunResultDto> {
+    this.startApplicationRequests.push(request);
+    return this.startApplicationResult;
+  }
+
+  async latestApplicationRun(): Promise<RunDto | undefined> {
+    return this.latestApplication;
   }
 }

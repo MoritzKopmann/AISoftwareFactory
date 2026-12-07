@@ -38,6 +38,77 @@ describe('AgentRunsAdapter', () => {
     });
   });
 
+  describe('startApplication', () => {
+    it('should return the started run when agent runs starts the application run', async () => {
+      const agentRuns = new FakeAgentRunsApi();
+      agentRuns.startApplicationResult = {
+        kind: 'started',
+        run: buildRunDto({ id: 'run-7', startedAt: '2026-09-29T12:00:00.000Z' }),
+      };
+
+      const started = await new AgentRunsAdapter(agentRuns).startApplication({
+        projectId: 'octo/app',
+        instruction: 'use the iPhone simulator',
+      });
+
+      expect(started).toMatchObject({ id: 'run-7', startedAt: '2026-09-29T12:00:00.000Z' });
+      expect(agentRuns.startApplicationRequests).toEqual([
+        { projectId: 'octo/app', instruction: 'use the iPhone simulator' },
+      ]);
+    });
+
+    it('should pass no instruction key on when the request has none', async () => {
+      const agentRuns = new FakeAgentRunsApi();
+
+      await new AgentRunsAdapter(agentRuns).startApplication({ projectId: 'octo/app' });
+
+      expect(agentRuns.startApplicationRequests).toEqual([{ projectId: 'octo/app' }]);
+      expect('instruction' in (agentRuns.startApplicationRequests[0] ?? {})).toBe(false);
+    });
+
+    it('should throw RunAlreadyActiveError when agent runs reports an application run active', async () => {
+      const agentRuns = new FakeAgentRunsApi();
+      agentRuns.startApplicationResult = {
+        kind: 'already-active',
+        message: 'The app session is running',
+      };
+
+      await expect(
+        new AgentRunsAdapter(agentRuns).startApplication({ projectId: 'octo/app' }),
+      ).rejects.toThrow(new RunAlreadyActiveError('The app session is running'));
+    });
+  });
+
+  describe('latestApplicationRun', () => {
+    it('should return the latest run when agent runs has an application run', async () => {
+      const agentRuns = new FakeAgentRunsApi();
+      agentRuns.latestApplication = buildRunDto({
+        id: 'run-9',
+        answerHeld: false,
+        endedAt: '2026-09-29T10:00:00.000Z',
+        ending: { kind: 'finished' },
+      });
+
+      const latest = await new AgentRunsAdapter(agentRuns).latestApplicationRun('octo/app');
+
+      expect(latest).toMatchObject({
+        id: 'run-9',
+        startedAt: '2026-09-29T09:00:00.000Z',
+        answerHeld: false,
+        endedAt: '2026-09-29T10:00:00.000Z',
+        ending: { kind: 'finished' },
+      });
+    });
+
+    it('should return undefined when the project has no application run', async () => {
+      const latest = await new AgentRunsAdapter(new FakeAgentRunsApi()).latestApplicationRun(
+        'octo/app',
+      );
+
+      expect(latest).toBeUndefined();
+    });
+  });
+
   describe('answer', () => {
     it('should return the resumed run when agent runs answers it', async () => {
       const port = new AgentRunsAdapter(new FakeAgentRunsApi());
