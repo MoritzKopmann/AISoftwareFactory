@@ -19,6 +19,7 @@ import {
   readyLeaf,
   repository,
 } from '../../testing/fake-scheduler-ports.js';
+import { SessionStartGate } from './session-start-gate.js';
 import { TicketRunService } from './ticket-run-service.js';
 
 const startedAt = '2026-09-29T09:00:00.000Z';
@@ -40,11 +41,14 @@ function buildSubject(
   const error = (message: string) => {
     errors.push(message);
   };
+  const skillPort = options.skillPort ?? new FakeSkillPort();
+  const projectPort = options.projectPort ?? new FakeProjectPort();
   const service = new TicketRunService({
     ticketPort,
     runPort,
-    skillPort: options.skillPort ?? new FakeSkillPort(),
-    projectPort: options.projectPort ?? new FakeProjectPort(),
+    skillPort,
+    projectPort,
+    gate: new SessionStartGate(projectPort, skillPort),
     usagePort,
     logger: { info: () => undefined, warn: () => undefined, error },
   });
@@ -1143,33 +1147,120 @@ describe('TicketRunService', () => {
   describe('application runs', () => {
     const applicationRun: RunRecord = { ...checkpointRun, ticketNumber: null };
 
-    it('should throw RunNotAnswerableError when a message goes to a run with no ticket', async () => {
-      const { service, runPort } = buildAnswerSubject(applicationRun);
+    function buildApplicationSubject(
+      run: RunRecord = applicationRun,
+      options: { latestId?: string; pausedUntil?: string } = {},
+    ) {
+      const subject = buildAnswerSubject(run, options.pausedUntil);
+      subject.runPort.latest = undefined;
+      subject.runPort.latestApplication = {
+        answerHeld: false,
+        id: options.latestId ?? run.id,
+        startedAt: run.startedAt,
+      };
+      return subject;
+    }
 
-      const send = service.sendMessage('run-1', 'x');
+    it('should answer a permission when the run has no ticket and is the latest application run', async () => {
+      const { service, runPort, ticketPort } = buildApplicationSubject({
+        ...permissionRun,
+        ticketNumber: null,
+      });
 
-      await expect(send).rejects.toThrow(RunNotAnswerableError);
-      expect(runPort.calls).toEqual(['findRun run-1']);
+      const outcome = await service.answer('run-1', allowAnswer);
+
+      expect(outcome.kind).toBe('answered');
+      expect(answersOf(runPort)).toHaveLength(1);
+      expect(ticketPort.calls).toEqual([]);
     });
 
-    it('should throw RunNotAnswerableError when an answer goes to a run with no ticket', async () => {
-      const { service, runPort } = buildAnswerSubject(applicationRun);
+    it('should refuse an answer when the ticket-less run is not the latest application run', async () => {
+      const { service } = buildApplicationSubject(applicationRun, { latestId: 'run-8' });
 
-      const answer = service.answer('run-1', checkpointAnswer);
-
-      await expect(answer).rejects.toThrow(RunNotAnswerableError);
-      expect(runPort.calls).toEqual(['findRun run-1']);
+      await expect(service.answer('run-1', checkpointAnswer)).rejects.toThrow(
+        new RunNotAnswerableError('Run run-1 is not the latest run of the app session'),
+      );
     });
 
-    it('should neither resume nor message a paused run when it has no ticket', async () => {
+    it('should hold an answer when the ticket-less run meets a usage pause', async () => {
+      const { service, runPort } = buildApplicationSubject(applicationRun, {
+        pausedUntil: '14:30',
+      });
+
+      const outcome = await service.answer('run-1', checkpointAnswer);
+
+      expect(outcome).toEqual({ kind: 'held', pausedUntil: '14:30' });
+      expect(runPort.calls.some((call) => call.startsWith('holdAnswer'))).toBe(true);
+    });
+
+    it('should send a message without ticket steps when the run has no ticket', async () => {
+      const { service, runPort, ticketPort } = buildApplicationSubject();
+
+      await service.sendMessage('run-1', 'shut the app down');
+
+      expect(runPort.calls).toContain('sendMessage run-1 shut the app down');
+      expect(ticketPort.calls).toEqual([]);
+    });
+
+    it('should hold a message when the ticket-less run meets a usage pause', async () => {
+      const { service, runPort } = buildApplicationSubject(applicationRun, {
+        pausedUntil: '14:30',
+      });
+
+      const outcome = await service.sendMessage('run-1', 'restart it');
+
+      expect(outcome).toEqual({ kind: 'held', pausedUntil: '14:30' });
+      expect(runPort.calls).toContain('holdMessage run-1 restart it');
+    });
+
+    it('should refuse a message when the ticket-less run was stopped', async () => {
+      const { service } = buildApplicationSubject({
+        ...applicationRun,
+        ending: { kind: 'stopped' },
+      });
+
+      await expect(service.sendMessage('run-1', 'hello')).rejects.toThrow(RunNotAnswerableError);
+    });
+
+    it('should refuse a message when the ticket-less run is stale', async () => {
+      const { service } = buildApplicationSubject(applicationRun, { latestId: 'run-8' });
+
+      await expect(service.sendMessage('run-1', 'x')).rejects.toThrow(
+        new RunNotAnswerableError('Run run-1 is not the latest run of the app session'),
+      );
+    });
+
+    it('should send the held message when a paused ticket-less run continues', async () => {
       const runPort = new FakeRunPort();
-      runPort.paused = [{ runId: 'run-app', ticketNumber: null }];
-      runPort.held = 'go on';
+      runPort.paused = [{ runId: 'run-7', ticketNumber: null }];
+      runPort.held = 'restart it';
+      const { service, ticketPort } = buildSubject({ runPort });
+
+      await service.continuePaused('octo/app');
+
+      expect(runPort.calls).toEqual(['sendMessage run-7 restart it']);
+      expect(ticketPort.calls).toEqual([]);
+    });
+
+    it('should deliver the held answer without ticket steps when a paused ticket-less run continues', async () => {
+      const runPort = new FakeRunPort();
+      runPort.paused = [{ runId: 'run-7', ticketNumber: null, heldAnswer: allowAnswer }];
+      const { service, ticketPort } = buildSubject({ runPort });
+
+      await service.continuePaused('octo/app');
+
+      expect(answersOf(runPort)).toHaveLength(1);
+      expect(ticketPort.calls).toEqual([]);
+    });
+
+    it('should resume a paused ticket-less run when it holds neither message nor answer', async () => {
+      const runPort = new FakeRunPort();
+      runPort.paused = [{ runId: 'run-7', ticketNumber: null }];
       const { service } = buildSubject({ runPort });
 
-      await service.continuePaused('moritz/aisf');
+      await service.continuePaused('octo/app');
 
-      expect(runPort.calls).toEqual([]);
+      expect(runPort.calls).toEqual(['resumePaused run-7']);
     });
   });
 });

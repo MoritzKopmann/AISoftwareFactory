@@ -53,7 +53,8 @@ export class FakePullRequestMerges implements PullRequestMerges {
 
 export class FakeRunPort implements RunPort {
   readonly calls: string[] = [];
-  activeTicketNumbers: ReadonlyArray<number> = [];
+  activeTicketNumbers: ReadonlyArray<number | null> = [];
+  activeRunIds: ReadonlyArray<string> = [];
   activeWaitingFor: RunWait | undefined;
   activeWaitingSince: string | undefined;
   latest: LatestRun | undefined;
@@ -146,9 +147,9 @@ export class FakeRunPort implements RunPort {
   }
 
   async activeRuns(): Promise<ReadonlyArray<ActiveTicketRun>> {
-    return this.activeTicketNumbers.map((ticketNumber) => ({
+    return this.activeTicketNumbers.map((ticketNumber, index) => ({
       run: {
-        id: 'run-1',
+        id: this.activeRunIds[index] ?? 'run-1',
         ticketNumber,
         startedAt: '2026-09-29T09:00:00.000Z',
         answerHeld: false,
