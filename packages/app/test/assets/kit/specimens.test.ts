@@ -118,10 +118,11 @@ describe('specimens page', () => {
     expect(hits).toEqual([]);
   });
 
-  it('should hold exactly the ten command folders in commands and none in skills when listed', () => {
+  it('should hold exactly the thirteen command folders in commands and none in skills when listed', () => {
     const plugin = resolve(import.meta.dirname, '../../../../plugin');
     const commands = [
       'create-ticket',
+      'create-bug-ticket',
       'plan-ticket',
       'spike',
       'onboard-project',
@@ -129,6 +130,8 @@ describe('specimens page', () => {
       'ui-ticket',
       'ui-implement-ticket',
       'implement-ticket',
+      'implement-bug-ticket',
+      'run-app',
       'skill-ticket',
       'skill-implement-ticket',
     ];
