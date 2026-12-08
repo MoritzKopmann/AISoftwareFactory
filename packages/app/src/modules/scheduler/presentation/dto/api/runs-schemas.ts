@@ -60,31 +60,35 @@ export const sendMessageBodySchema = z.object({
 });
 export type SendMessageBody = z.infer<typeof sendMessageBodySchema>;
 
+export const activeRunResponseSchema = startedRunResponseSchema.extend({
+  answerHeld: z.boolean(),
+  waitingFor: z
+    .discriminatedUnion('kind', [
+      z.object({
+        kind: z.literal('checkpoint'),
+        request: z.string(),
+        page: z.object({ title: z.string(), url: z.string() }).optional(),
+      }),
+      z.object({
+        kind: z.literal('permission-needed'),
+        toolName: z.string(),
+        toolInput: z.record(z.string(), z.unknown()),
+        reason: z.string().optional(),
+      }),
+    ])
+    .optional(),
+  waitingSince: z.string().optional(),
+});
+
+export const lastRunResponseSchema = startedRunResponseSchema.extend({
+  answerHeld: z.boolean(),
+  endedAt: z.string(),
+  ending: runEndingResponseSchema,
+});
+
 export const ticketRunResponseSchema = z.object({
   availability: runAvailabilityResponseSchema,
-  activeRun: startedRunResponseSchema
-    .extend({
-      answerHeld: z.boolean(),
-      waitingFor: z
-        .discriminatedUnion('kind', [
-          z.object({
-            kind: z.literal('checkpoint'),
-            request: z.string(),
-            page: z.object({ title: z.string(), url: z.string() }).optional(),
-          }),
-          z.object({
-            kind: z.literal('permission-needed'),
-            toolName: z.string(),
-            toolInput: z.record(z.string(), z.unknown()),
-            reason: z.string().optional(),
-          }),
-        ])
-        .optional(),
-      waitingSince: z.string().optional(),
-    })
-    .optional(),
-  lastRun: startedRunResponseSchema
-    .extend({ answerHeld: z.boolean(), endedAt: z.string(), ending: runEndingResponseSchema })
-    .optional(),
+  activeRun: activeRunResponseSchema.optional(),
+  lastRun: lastRunResponseSchema.optional(),
 });
 export type TicketRunResponse = z.infer<typeof ticketRunResponseSchema>;
