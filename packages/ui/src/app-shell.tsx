@@ -11,6 +11,7 @@ import { ProjectSidebar } from './projects/project-sidebar.js';
 import { AddProjectForm } from './projects/add-project-form.js';
 import { ProjectPage } from './projects/project-page.js';
 import { ProjectSettingsPage } from './projects/project-settings-page.js';
+import { AppSessionPage } from './app-session/app-session-page.js';
 import { TicketPage } from './tickets/ticket-page.js';
 import { useLiveRead } from './live/use-live-read.js';
 import { loadProjects } from './projects/load-projects.js';
@@ -89,6 +90,15 @@ export function AppShell() {
         );
       case 'settings':
         return <ProjectSettingsPage key={route.id} id={route.id} />;
+      case 'app-session':
+        return (
+          <AppSessionPage
+            key={route.projectId}
+            liveUpdates={liveUpdates}
+            projectId={route.projectId}
+            pausedUntil={readPausedUntil(usage)}
+          />
+        );
       case 'ticket':
         return (
           <TicketPage

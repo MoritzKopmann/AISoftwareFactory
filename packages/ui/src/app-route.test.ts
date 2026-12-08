@@ -52,4 +52,11 @@ describe('parseAppRoute', () => {
   it('should return the project route when the hash is #/projects/o/settings', () => {
     expect(parseAppRoute('#/projects/o/settings')).toEqual({ kind: 'project', id: 'o/settings' });
   });
+
+  it('should return the app session route when the hash is #/projects/owner/name/app', () => {
+    expect(parseAppRoute('#/projects/acme/shop/app')).toEqual({
+      kind: 'app-session',
+      projectId: 'acme/shop',
+    });
+  });
 });

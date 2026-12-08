@@ -1,7 +1,5 @@
-import type {
-  PermissionAnswerRequest,
-  TicketRunResponse,
-} from '@aisf/app/api-schemas/runs-schemas.js';
+import type { PermissionAnswerRequest } from '@aisf/app/api-schemas/runs-schemas.js';
+import type { SessionRunsResponse } from './fold-ticket-run-poll.js';
 import { formatResetTime } from '../usage/format-reset-time.js';
 
 export type PermissionDecision = PermissionAnswerRequest['decision'];
@@ -66,7 +64,7 @@ type ShownWait = PermissionWait & {
   readonly answerHeld: boolean;
 };
 
-function findShownWait(response: TicketRunResponse | undefined): ShownWait | undefined {
+function findShownWait(response: SessionRunsResponse | undefined): ShownWait | undefined {
   const activeRun = response?.activeRun;
   if (activeRun !== undefined) {
     const { waitingFor } = activeRun;
@@ -100,7 +98,7 @@ function isSameWait(left: PermissionWait, right: PermissionWait): boolean {
 // An answer belongs to one wait. Once the poll shows a different wait or none, it is stale.
 export function settlePermissionAnswer(
   answer: PermissionAnswer,
-  response: TicketRunResponse | undefined,
+  response: SessionRunsResponse | undefined,
 ): PermissionAnswer {
   if (answer.kind === 'idle' || response === undefined) return answer;
   const wait = findShownWait(response);
@@ -108,7 +106,7 @@ export function settlePermissionAnswer(
 }
 
 export function describePermissionPrompt(
-  response: TicketRunResponse | undefined,
+  response: SessionRunsResponse | undefined,
   ticketWaiting: boolean,
   answer: PermissionAnswer,
   pausedUntil?: string,

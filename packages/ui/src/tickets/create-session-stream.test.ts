@@ -1,6 +1,7 @@
 import type { LiveNotice } from '@aisf/app/api-schemas/live-notice-schemas.js';
 import { describe, expect, it } from 'vitest';
 import type { LiveSignal, LiveStream } from '../live/live-updates.js';
+import type { LiveView } from '../live/notice-concerns-view.js';
 import { createSessionStream } from './create-session-stream.js';
 import type { SessionView } from './fold-session-view.js';
 
@@ -35,7 +36,7 @@ class FakeVisibility {
   }
 }
 
-function build() {
+function build(options: { url?: string; liveView?: LiveView } = {}) {
   const streams: FakeStream[] = [];
   const views: SessionView[] = [];
   const visibility = new FakeVisibility();
@@ -43,9 +44,8 @@ function build() {
   const frames = new Map<number, () => void>();
   let nextHandle = 1;
   const session = createSessionStream({
-    url: '/api/projects/o/n/tickets/7/session',
-    projectId: 'o/n',
-    ticketNumber: 7,
+    url: options.url ?? '/api/projects/o/n/tickets/7/session',
+    liveView: options.liveView ?? { kind: 'run', projectId: 'o/n', ticketNumber: 7 },
     openStream: (url) => {
       const stream = new FakeStream(url);
       streams.push(stream);
@@ -153,6 +153,26 @@ describe('createSessionStream', () => {
     expect(streams).toHaveLength(2);
     expect(streams[0]?.closed).toBe(true);
     expect(streams[1]?.closed).toBe(false);
+  });
+
+  it('should open the app session stream again when a ticket-less run.started arrives after ended', () => {
+    const { streams, notify } = build({
+      url: '/api/projects/acme/shop/app-session/session',
+      liveView: { kind: 'app-session', projectId: 'acme/shop' },
+    });
+    streams[0]?.send({ kind: 'ended' });
+    notify({ event: 'run.started', projectId: 'acme/shop' });
+    expect(streams).toHaveLength(2);
+    expect(streams[1]?.url).toBe('/api/projects/acme/shop/app-session/session');
+  });
+
+  it('should keep the ticket stream closed when a ticket-less run.started arrives', () => {
+    const { streams, notify } = build({
+      liveView: { kind: 'run', projectId: 'acme/shop', ticketNumber: 12 },
+    });
+    streams[0]?.send({ kind: 'ended' });
+    notify({ event: 'run.started', projectId: 'acme/shop' });
+    expect(streams).toHaveLength(1);
   });
 
   it('should ignore run.started when it is for another ticket', () => {

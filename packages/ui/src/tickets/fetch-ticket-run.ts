@@ -1,9 +1,8 @@
 import type { TicketRunResponse } from '@aisf/app/api-schemas/runs-schemas.js';
 import { isRequestFailure } from '../shared/is-request-failure.js';
 
-export type TicketRunOutcome =
-  | { readonly kind: 'answer'; readonly response: TicketRunResponse }
-  | { readonly kind: 'request-failed' };
+export type TicketRunOutcome<Response = TicketRunResponse> =
+  { readonly kind: 'answer'; readonly response: Response } | { readonly kind: 'request-failed' };
 
 export async function fetchTicketRun(
   projectId: string,

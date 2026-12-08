@@ -6,7 +6,7 @@ import type {
   LiveVisibility,
   OpenLiveStream,
 } from '../live/live-updates.js';
-import { noticeConcernsView } from '../live/notice-concerns-view.js';
+import { noticeConcernsView, type LiveView } from '../live/notice-concerns-view.js';
 import {
   foldSessionView,
   initialSessionView,
@@ -35,22 +35,20 @@ const frameKinds: ReadonlySet<string> = new Set([
 ]);
 
 /**
- * Follows one ticket's session stream. Deltas wait for the next animation frame and apply
+ * Follows one session stream, ticket or application. Deltas wait for the next animation frame and apply
  * together; any other frame applies at once, after the waiting deltas. After `ended` the
- * stream stays closed until `run.started` for this ticket.
+ * stream stays closed until `run.started` concerns its live view.
  */
 export function createSessionStream(dependencies: {
   url: string;
-  projectId: string;
-  ticketNumber: number;
+  liveView: LiveView;
   openStream: OpenLiveStream;
   visibility: LiveVisibility;
   liveUpdates: LiveUpdates;
   frames: FrameScheduler;
   onChange: (view: SessionView) => void;
 }): SessionStream {
-  const { url, projectId, ticketNumber, openStream, visibility, liveUpdates, frames, onChange } =
-    dependencies;
+  const { url, liveView, openStream, visibility, liveUpdates, frames, onChange } = dependencies;
   let view: SessionView = initialSessionView;
   let stream: LiveStream | undefined;
   let ended = false;
@@ -123,7 +121,7 @@ export function createSessionStream(dependencies: {
   visibility.addEventListener('visibilitychange', onVisibility);
 
   const unlisten = liveUpdates.listen((signal) => {
-    if (!startsRunOnThisTicket(signal, projectId, ticketNumber)) return;
+    if (!startsRunOnThisView(signal, liveView)) return;
     ended = false;
     close();
     if (visibility.visibilityState !== 'hidden') open();
@@ -143,15 +141,11 @@ export function createSessionStream(dependencies: {
   };
 }
 
-function startsRunOnThisTicket(
-  signal: LiveSignal,
-  projectId: string,
-  ticketNumber: number,
-): boolean {
+function startsRunOnThisView(signal: LiveSignal, liveView: LiveView): boolean {
   return (
     signal.kind === 'notice' &&
     signal.notice.event === 'run.started' &&
-    noticeConcernsView(signal.notice, { kind: 'run', projectId, ticketNumber })
+    noticeConcernsView(signal.notice, liveView)
   );
 }
 
