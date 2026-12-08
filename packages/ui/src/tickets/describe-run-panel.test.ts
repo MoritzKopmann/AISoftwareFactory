@@ -259,4 +259,48 @@ describe('describeRunPanel for idea and plan tickets', () => {
       describeRunPanel(input({ response: running, runSkill: 'skill-implement-ticket' }), now),
     ).toMatchObject({ startedLabel: 'skill-implement-ticket · started 1 min ago' });
   });
+
+  describe('for the application session', () => {
+    const session = (lastRun: RunEndingResponse): RunPanelInput => ({
+      response: {
+        lastRun: {
+          id: 'run-1',
+          startedAt: localTime(9, 30),
+          endedAt: localTime(9, 40),
+          answerHeld: false,
+          ending: lastRun,
+        },
+      },
+      lastPollFailed: false,
+      stopping: false,
+      pausedUntil: undefined,
+    });
+
+    it('should show why the session ended when it crashed', () => {
+      const description = describeRunPanel(
+        session({ kind: 'crashed', reason: 'worktree conflict' }),
+        now,
+      );
+
+      expect(description).toMatchObject({
+        kind: 'ended',
+        note: 'Run ended: the session crashed. worktree conflict',
+      });
+    });
+
+    it('should show no ended note when the turn finished', () => {
+      expect(describeRunPanel(session({ kind: 'finished' }), now)).toEqual({ kind: 'hidden' });
+    });
+
+    it('should show Started without a skill when the session is live', () => {
+      const response = { activeRun: { id: 'r2', startedAt: localTime(9, 30), answerHeld: false } };
+
+      expect(
+        describeRunPanel(
+          { response, lastPollFailed: false, stopping: false, pausedUntil: undefined },
+          now,
+        ),
+      ).toMatchObject({ kind: 'live', startedLabel: 'Started 15 min ago' });
+    });
+  });
 });

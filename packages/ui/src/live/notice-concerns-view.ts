@@ -4,6 +4,7 @@ export type LiveView =
   | { kind: 'board'; projectId: string }
   | { kind: 'ticket'; projectId: string; ticketNumber: number; closed: boolean }
   | { kind: 'run'; projectId: string; ticketNumber: number }
+  | { kind: 'app-session'; projectId: string }
   | { kind: 'findings'; projectId: string; ticketNumber?: number }
   | { kind: 'needs-you'; projectId: string }
   | { kind: 'projects' }
@@ -27,17 +28,31 @@ export function noticeConcernsView(notice: LiveNotice, view: LiveView): boolean 
         (view.kind === 'ticket' && !view.closed)
       );
     case 'ticket.status-written':
-    case 'run.finished':
       return (
         view.kind === 'board' ||
         view.kind === 'needs-you' ||
         (isTicketScoped(view) && sameTicket(notice, view))
       );
+    case 'run.finished':
+      return (
+        view.kind === 'board' ||
+        view.kind === 'needs-you' ||
+        isTicketlessAppSession(notice, view) ||
+        (isTicketScoped(view) && sameTicket(notice, view))
+      );
     case 'run.started':
-      return view.kind === 'board' || (isTicketScoped(view) && sameTicket(notice, view));
+      return (
+        view.kind === 'board' ||
+        isTicketlessAppSession(notice, view) ||
+        (isTicketScoped(view) && sameTicket(notice, view))
+      );
     case 'run.waiting':
     case 'run.wait-cleared':
-      return view.kind === 'needs-you' || (isTicketScoped(view) && sameTicket(notice, view));
+      return (
+        view.kind === 'needs-you' ||
+        isTicketlessAppSession(notice, view) ||
+        (isTicketScoped(view) && sameTicket(notice, view))
+      );
     case 'finding.changed':
       return (
         view.kind === 'findings' && (view.ticketNumber === undefined || sameTicket(notice, view))
@@ -55,6 +70,10 @@ export function noticeConcernsView(notice: LiveNotice, view: LiveView): boolean 
 
 function isTicketScoped(view: LiveView): boolean {
   return view.kind === 'ticket' || view.kind === 'run';
+}
+
+function isTicketlessAppSession(notice: LiveNotice, view: LiveView): boolean {
+  return view.kind === 'app-session' && notice.ticketNumber === undefined;
 }
 
 function sameTicket(notice: LiveNotice, view: LiveView & { ticketNumber?: number }): boolean {

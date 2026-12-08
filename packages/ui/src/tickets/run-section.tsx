@@ -79,7 +79,11 @@ export function RunSection({
 }: RunSectionProps) {
   const { status: ticketStatus, stuck: ticketStuck } = ticketState;
   const { ticketRun, retry: retryRun } = useTicketRun(liveUpdates, projectId, number);
-  const session = useSessionView(liveUpdates, projectId, number);
+  const session = useSessionView(
+    liveUpdates,
+    `/api/projects/${projectId}/tickets/${number}/session`,
+    { kind: 'run', projectId, ticketNumber: number },
+  );
   const [start, setStart] = useState<StartState>({ kind: 'idle' });
   const [stoppingRunId, setStoppingRunId] = useState<string | undefined>(undefined);
   const [permissionAnswer, setPermissionAnswer] = useState<PermissionAnswer>({ kind: 'idle' });

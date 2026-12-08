@@ -1,6 +1,6 @@
-import type { TicketRunResponse } from '@aisf/app/api-schemas/runs-schemas.js';
+import type { SessionRunsResponse } from './fold-ticket-run-poll.js';
 
-export function waitingPage(response: TicketRunResponse | undefined) {
+export function waitingPage(response: SessionRunsResponse | undefined) {
   if (response?.activeRun !== undefined) {
     const waitingFor = response.activeRun.waitingFor;
     return waitingFor?.kind === 'checkpoint' ? waitingFor.page : undefined;

@@ -18,10 +18,7 @@ export function describeSidebarItems(
   projects: ReadonlyArray<ProjectResponse>,
   route: AppRoute,
 ): SidebarDescription {
-  const currentProjectId =
-    route.kind === 'project' || route.kind === 'settings' || route.kind === 'ticket'
-      ? route.id
-      : undefined;
+  const currentProjectId = currentProjectIdOf(route);
   return {
     projects: projects.map((project) => ({
       id: project.id,
@@ -32,4 +29,17 @@ export function describeSidebarItems(
     })),
     addProject: { href: '#/projects/new', current: route.kind === 'add-project' },
   };
+}
+
+function currentProjectIdOf(route: AppRoute): string | undefined {
+  switch (route.kind) {
+    case 'project':
+    case 'settings':
+    case 'ticket':
+      return route.id;
+    case 'app-session':
+      return route.projectId;
+    default:
+      return undefined;
+  }
 }

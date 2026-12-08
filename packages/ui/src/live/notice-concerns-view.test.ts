@@ -142,4 +142,32 @@ describe('noticeConcernsView for projects', () => {
       ).toBe(false);
     },
   );
+
+  describe('app-session view', () => {
+    const appSession: LiveView = { kind: 'app-session', projectId: 'acme/shop' };
+    const forProject = (event: LiveNotice['event'], projectId: string, ticketNumber?: number) =>
+      ({ event, projectId, ...(ticketNumber === undefined ? {} : { ticketNumber }) }) as LiveNotice;
+
+    it.each(['run.started', 'run.waiting', 'run.wait-cleared', 'run.finished'] as const)(
+      'should concern the view when a ticket-less %s notice is for its project',
+      (event) => {
+        expect(noticeConcernsView(forProject(event, 'acme/shop'), appSession)).toBe(true);
+      },
+    );
+
+    it('should not concern the view when the notice carries a ticket number', () => {
+      expect(noticeConcernsView(forProject('run.started', 'acme/shop', 12), appSession)).toBe(
+        false,
+      );
+    });
+
+    it('should not concern the view when the ticket-less notice is for another project', () => {
+      expect(noticeConcernsView(forProject('run.started', 'acme/other'), appSession)).toBe(false);
+    });
+
+    it('should not concern a ticket run view when the notice has no ticket number', () => {
+      const ticketRun: LiveView = { kind: 'run', projectId: 'acme/shop', ticketNumber: 12 };
+      expect(noticeConcernsView(forProject('run.started', 'acme/shop'), ticketRun)).toBe(false);
+    });
+  });
 });

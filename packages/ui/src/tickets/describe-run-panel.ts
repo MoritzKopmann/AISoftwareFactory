@@ -1,25 +1,32 @@
-import type { RunEndingResponse, TicketRunResponse } from '@aisf/app/api-schemas/runs-schemas.js';
+import type { RunEndingResponse } from '@aisf/app/api-schemas/runs-schemas.js';
 import { describeTimeAgo } from '../board/describe-time-ago.js';
 import { formatClockTime } from '../board/format-clock-time.js';
 import { formatResetTime } from '../usage/format-reset-time.js';
 import { isIdeaOrPlanSkill, type RunSkill } from './describe-run-bar.js';
 import { countRunMinutes } from './count-run-minutes.js';
 import { describeStopAction, type StopActionDescription } from './describe-stop-action.js';
-import type { TicketRunPoll } from './fold-ticket-run-poll.js';
+import type { SessionRunsResponse, TicketRunPoll } from './fold-ticket-run-poll.js';
 
-type ActiveRun = NonNullable<TicketRunResponse['activeRun']>;
-type LastRun = NonNullable<TicketRunResponse['lastRun']>;
+type ActiveRun = NonNullable<SessionRunsResponse['activeRun']>;
+type LastRun = NonNullable<SessionRunsResponse['lastRun']>;
 
-export type RunPanelInput = TicketRunPoll & {
-  readonly ticketStuck: boolean;
+/** A ticket gives `ticketStuck` and `runSkill`. The application session gives neither. */
+export type RunPanelInput = TicketRunPoll<SessionRunsResponse> & {
+  readonly ticketStuck?: boolean;
   readonly stopping: boolean;
   readonly pausedUntil: string | undefined;
-  readonly runSkill: RunSkill;
+  readonly runSkill?: RunSkill;
 };
 
-function describeStartedLabel(startedAt: string, runSkill: RunSkill, now: Date): string {
+function describeStartedLabel(
+  startedAt: string,
+  runSkill: RunSkill | undefined,
+  now: Date,
+): string {
   const timeAgo = describeTimeAgo(startedAt, now);
-  return isIdeaOrPlanSkill(runSkill) ? `${runSkill} · started ${timeAgo}` : `Started ${timeAgo}`;
+  return runSkill !== undefined && isIdeaOrPlanSkill(runSkill)
+    ? `${runSkill} · started ${timeAgo}`
+    : `Started ${timeAgo}`;
 }
 
 export type LiveRunDescription = {
@@ -63,7 +70,7 @@ function describeLiveRun(
   };
 }
 
-function endingNote(ending: RunEndingResponse): string | undefined {
+function endingNote(ending: RunEndingResponse, isTicket: boolean): string | undefined {
   switch (ending.kind) {
     case 'permission-needed':
     case 'checkpoint':
@@ -78,7 +85,10 @@ function endingNote(ending: RunEndingResponse): string | undefined {
     case 'escalated':
       return `Run ended: ${ending.reason}`;
     case 'finished':
-      return 'Run ended: the session finished without completing the ticket.';
+      // Every application turn ends finished: it is no news.
+      return isTicket
+        ? 'Run ended: the session finished without completing the ticket.'
+        : undefined;
     case 'parked':
       return `Run ended: parked until #${ending.blockerNumber} is done.`;
   }
@@ -105,10 +115,10 @@ export function describeRunPanel(input: RunPanelInput, now: Date): RunPanelDescr
       endedLabel: describeEndedLabel(lastRun),
     };
   }
-  if (!input.ticketStuck) {
+  if (input.ticketStuck === false) {
     return { kind: 'hidden' };
   }
-  const note = endingNote(lastRun.ending);
+  const note = endingNote(lastRun.ending, input.ticketStuck !== undefined);
   if (note === undefined) {
     return { kind: 'hidden' };
   }

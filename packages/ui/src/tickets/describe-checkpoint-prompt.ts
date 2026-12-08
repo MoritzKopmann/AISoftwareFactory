@@ -1,4 +1,4 @@
-import type { TicketRunResponse } from '@aisf/app/api-schemas/runs-schemas.js';
+import type { SessionRunsResponse } from './fold-ticket-run-poll.js';
 import type { AnswerCheckpointOutcome } from './answer-checkpoint.js';
 import { checkpointAnswerCharacterLimit } from './checkpoint-answer-character-limit.js';
 import { waitingPage } from './waiting-page.js';
@@ -66,7 +66,7 @@ function describeHeldSend(ticketWaiting: boolean, draft: string): string | undef
 
 type ShownWait = { readonly runId: string; readonly request: string; readonly answerHeld: boolean };
 
-function findShownWait(response: TicketRunResponse | undefined): ShownWait | undefined {
+function findShownWait(response: SessionRunsResponse | undefined): ShownWait | undefined {
   // A wait with a page is answered in the round panel, not here.
   if (waitingPage(response) !== undefined) {
     return undefined;
@@ -90,7 +90,7 @@ function findShownWait(response: TicketRunResponse | undefined): ShownWait | und
 // An answer belongs to one wait. Once the poll shows its run past that wait, the answer is stale.
 export function settleCheckpointAnswer(
   answer: CheckpointAnswer | undefined,
-  response: TicketRunResponse | undefined,
+  response: SessionRunsResponse | undefined,
 ): CheckpointAnswer | undefined {
   if (answer === undefined || response === undefined) return answer;
   const wait = findShownWait(response);
@@ -101,7 +101,7 @@ export function settleCheckpointAnswer(
 }
 
 export function describeCheckpointPrompt(
-  response: TicketRunResponse | undefined,
+  response: SessionRunsResponse | undefined,
   ticketWaiting: boolean,
   answer: CheckpointAnswer | undefined,
   pausedUntil?: string,

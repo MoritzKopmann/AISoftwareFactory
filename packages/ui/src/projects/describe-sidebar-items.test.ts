@@ -61,6 +61,15 @@ describe('describeSidebarItems', () => {
     expect(description.projects.map((item) => item.current)).toEqual([true, false]);
   });
 
+  it('should mark the project current when the route is its app session', () => {
+    const description = describeSidebarItems(projects, {
+      kind: 'app-session',
+      projectId: 'acme/postcards',
+    });
+
+    expect(description.projects.map((item) => item.current)).toEqual([true, false]);
+  });
+
   it('should mark Add project current when the route is the add-project page', () => {
     const description = describeSidebarItems(projects, { kind: 'add-project' });
 

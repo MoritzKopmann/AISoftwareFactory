@@ -22,14 +22,14 @@ export type MessageFieldDescription = Pick<
 >;
 
 export function describeMessageField(
-  activeRunId: string | undefined,
+  runId: string | undefined,
   message: MessageDraft | undefined,
   now: Date,
 ): MessageFieldDescription {
-  if (activeRunId === undefined) {
+  if (runId === undefined) {
     return { draft: '', pressable: false, sending: false, noActiveRun: true };
   }
-  const own = message?.runId === activeRunId ? message : undefined;
+  const own = message?.runId === runId ? message : undefined;
   const draft = own?.draft ?? '';
   const send = own?.send;
   const sending = send?.kind === 'sending';
