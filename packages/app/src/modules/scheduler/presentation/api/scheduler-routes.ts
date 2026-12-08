@@ -1,4 +1,5 @@
 import { Hono } from 'hono';
+import type { AppRunService } from '../../business/service/app-run-service.js';
 import type { TicketRunService } from '../../business/service/ticket-run-service.js';
 import { createIdeaRoutes } from './create-idea-routes.js';
 import { createOnboardingRoutes } from './create-onboarding-routes.js';
@@ -8,6 +9,7 @@ import { createRunRoutes } from './create-run-routes.js';
 /** The module's route table, with full paths. */
 export function createSchedulerRoutes(services: {
   readonly ticketRunService: TicketRunService;
+  readonly appRunService: AppRunService;
 }): Hono {
   return new Hono()
     .route('/api/projects', createRunRoutes(services.ticketRunService))

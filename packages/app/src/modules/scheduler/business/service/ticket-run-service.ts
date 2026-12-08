@@ -20,6 +20,7 @@ import type { RunPort } from '../port/run/run-port.js';
 import type { SkillPort } from '../port/skill/skill-port.js';
 import type { TicketPort } from '../port/ticket/ticket-port.js';
 import type { UsagePort } from '../port/usage/usage-port.js';
+import type { SessionStartGate } from './session-start-gate.js';
 
 export type TicketRunServiceDependencies = {
   readonly ticketPort: Pick<TicketPort, 'find' | 'list' | 'create' | 'begin' | 'revert'>;
@@ -27,6 +28,7 @@ export type TicketRunServiceDependencies = {
   readonly skillPort: SkillPort;
   readonly projectPort: ProjectPort;
   readonly usagePort: UsagePort;
+  readonly gate: SessionStartGate;
   readonly logger: Logger;
 };
 
@@ -174,20 +176,9 @@ export class TicketRunService {
   }
 
   async startIdeaSession(projectId: string, text: string): Promise<number> {
-    const { projectPort, skillPort, ticketPort } = this.dependencies;
+    const { gate, ticketPort } = this.dependencies;
 
-    const project = await projectPort.find(projectId);
-    if (project === undefined) {
-      throw new ProjectNotFoundError(`Project ${projectId} is not registered`);
-    }
-    if (!project.onboarded) {
-      throw new RunNotAvailableError('The project is not onboarded');
-    }
-    const runsBlocked = skillPort.check();
-    if (runsBlocked.blocked) {
-      throw new RunNotAvailableError(runsBlocked.reason);
-    }
-
+    const project = await gate.admit(projectId);
     const ticketNumber = await ticketPort.create(project.repository, ideaFromText(text));
     await this.startCreated(projectId, ticketNumber);
     return ticketNumber;
@@ -238,14 +229,8 @@ export class TicketRunService {
       throw new RunNotAnswerableError(`Run ${runId} cannot take this answer`);
     }
     const { projectId, ticketNumber } = run;
-    if (ticketNumber === null) {
-      throw new RunNotAnswerableError(`Run ${runId} has no ticket`);
-    }
 
-    const latestRun = await runPort.latestRun(projectId, ticketNumber);
-    if (latestRun?.id !== runId) {
-      throw new RunNotAnswerableError(`Run ${runId} is not the latest run of #${ticketNumber}`);
-    }
+    await this.requireLatest(projectId, ticketNumber, runId);
     const pausedUntil = await usagePort.pausedUntil();
     if (pausedUntil !== undefined) {
       await runPort.holdAnswer(runId, answer);
@@ -268,16 +253,11 @@ export class TicketRunService {
       throw new RunNotAnswerableError(`Run ${runId} was stopped`);
     }
     const { projectId, ticketNumber } = run;
-    if (ticketNumber === null) {
-      throw new RunNotAnswerableError(`Run ${runId} has no ticket`);
-    }
 
-    const latestRun = await runPort.latestRun(projectId, ticketNumber);
-    if (latestRun?.id !== runId) {
-      throw new RunNotAnswerableError(`Run ${runId} is not the latest run of #${ticketNumber}`);
-    }
-    const ticket = await ticketPort.find(projectId, ticketNumber);
-    if (ticket === undefined) {
+    await this.requireLatest(projectId, ticketNumber, runId);
+    const ticket =
+      ticketNumber === null ? undefined : await ticketPort.find(projectId, ticketNumber);
+    if (ticketNumber !== null && ticket === undefined) {
       throw new RunNotAnswerableError(`Ticket #${ticketNumber} is closed`);
     }
     const pausedUntil = await usagePort.pausedUntil();
@@ -286,7 +266,7 @@ export class TicketRunService {
       return { kind: 'held', pausedUntil };
     }
 
-    const resumesWaitingTicket = ticket.waiting && run.ending !== undefined;
+    const resumesWaitingTicket = ticket?.waiting === true && run.ending !== undefined;
     return this.deliverMessage(projectId, ticketNumber, runId, text, resumesWaitingTicket);
   }
 
@@ -298,16 +278,13 @@ export class TicketRunService {
       return;
     }
     for (const { runId, ticketNumber, heldAnswer } of await runPort.pausedRuns(projectId)) {
-      if (ticketNumber === null) {
-        continue;
-      }
-      const key = `${projectId}#${ticketNumber}`;
+      const key = `${projectId}#${ticketNumber ?? 'app'}`;
       if (this.ticketsBeingStarted.has(key)) {
         continue;
       }
       this.ticketsBeingStarted.add(key);
       try {
-        if (await this.isStuck(projectId, ticketNumber)) {
+        if (ticketNumber !== null && (await this.isStuck(projectId, ticketNumber))) {
           continue;
         }
         const heldMessage = await runPort.heldMessage(runId);
@@ -320,7 +297,7 @@ export class TicketRunService {
         }
       } catch (error) {
         logger.error(
-          `Continuing run ${runId} of #${ticketNumber} of ${projectId} failed: ${error instanceof Error ? error.message : String(error)}`,
+          `Continuing run ${runId} of ${describeRunOwner(ticketNumber)} of ${projectId} failed: ${error instanceof Error ? error.message : String(error)}`,
         );
       } finally {
         this.ticketsBeingStarted.delete(key);
@@ -330,21 +307,21 @@ export class TicketRunService {
 
   private async deliverMessage(
     projectId: string,
-    ticketNumber: number,
+    ticketNumber: number | null,
     runId: string,
     text: string,
     resumesWaitingTicket: boolean,
   ): Promise<SendMessageOutcome> {
     const { runPort, ticketPort } = this.dependencies;
 
-    if (resumesWaitingTicket) {
+    if (ticketNumber !== null && resumesWaitingTicket) {
       await ticketPort.begin(projectId, ticketNumber);
     }
     try {
       const resumedRun = await runPort.sendMessage(runId, text);
       return resumedRun === undefined ? { kind: 'pushed' } : { kind: 'resumed', run: resumedRun };
     } catch (error) {
-      if (resumesWaitingTicket) {
+      if (ticketNumber !== null && resumesWaitingTicket) {
         await ticketPort.revert(projectId, ticketNumber);
       }
       throw error;
@@ -367,6 +344,24 @@ export class TicketRunService {
     }
   }
 
+  private async requireLatest(
+    projectId: string,
+    ticketNumber: number | null,
+    runId: string,
+  ): Promise<void> {
+    const { runPort } = this.dependencies;
+
+    const latestRun =
+      ticketNumber === null
+        ? await runPort.latestApplicationRun(projectId)
+        : await runPort.latestRun(projectId, ticketNumber);
+    if (latestRun?.id !== runId) {
+      throw new RunNotAnswerableError(
+        `Run ${runId} is not the latest run of ${describeRunOwner(ticketNumber)}`,
+      );
+    }
+  }
+
   private async isUsagePaused(): Promise<boolean> {
     return (await this.dependencies.usagePort.pausedUntil()) !== undefined;
   }
@@ -378,12 +373,15 @@ export class TicketRunService {
 
   private async deliverAnswer(
     projectId: string,
-    ticketNumber: number,
+    ticketNumber: number | null,
     runId: string,
     answer: RunAnswer,
   ): Promise<StartedRun> {
     const { ticketPort, runPort } = this.dependencies;
 
+    if (ticketNumber === null) {
+      return runPort.answer(runId, answer);
+    }
     await ticketPort.begin(projectId, ticketNumber);
     try {
       return await runPort.answer(runId, answer);
@@ -392,4 +390,8 @@ export class TicketRunService {
       throw error;
     }
   }
+}
+
+function describeRunOwner(ticketNumber: number | null): string {
+  return ticketNumber === null ? 'the app session' : `#${ticketNumber}`;
 }

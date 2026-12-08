@@ -1,5 +1,7 @@
 import type { PullRequestMerges } from './business/port/github/pull-request-merges.js';
+import { AppRunService } from './business/service/app-run-service.js';
 import { MergeService } from './business/service/merge-service.js';
+import { SessionStartGate } from './business/service/session-start-gate.js';
 import { TicketRunService } from './business/service/ticket-run-service.js';
 import { GhCliPullRequestMerges } from './infrastructure/github/gh-cli-pull-request-merges.js';
 import { AgentRunsAdapter } from './infrastructure/internal/agent-runs-adapter.js';
@@ -72,14 +74,19 @@ export function createSchedulerModule(
   const runPort = new AgentRunsAdapter(agentRuns);
   const ticketPort = new TicketsAdapter(tickets);
 
+  const skillPort = new SkillsAdapter(skills);
+  const usagePort = new UsageAdapter(usage);
+  const gate = new SessionStartGate(projectPort, skillPort);
   const ticketRunService = new TicketRunService({
     ticketPort,
     runPort,
-    skillPort: new SkillsAdapter(skills),
+    skillPort,
     projectPort,
-    usagePort: new UsageAdapter(usage),
+    usagePort,
+    gate,
     logger,
   });
+  const appRunService = new AppRunService({ runPort, gate, usagePort });
   const mergeService = new MergeService({
     pullRequestMerges: infrastructure.pullRequestMerges,
     runPort,
@@ -93,7 +100,7 @@ export function createSchedulerModule(
   subscribeToWatchUpdated(events, ticketRunService, logger);
 
   return {
-    routes: createSchedulerRoutes({ ticketRunService }),
+    routes: createSchedulerRoutes({ ticketRunService, appRunService }),
     jobs: {},
     internal: new SchedulerFacade({ ticketRunService }),
   };
