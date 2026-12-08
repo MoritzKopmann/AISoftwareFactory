@@ -320,4 +320,11 @@ export const migrations: ReadonlyArray<Migration> = [
         ON findings (project_id, ticket_number);
     `,
   },
+  {
+    version: 16,
+    name: 'projects-vibe-mode',
+    sql: `
+      ALTER TABLE projects ADD COLUMN vibe_mode INTEGER NOT NULL DEFAULT 0;
+    `,
+  },
 ];

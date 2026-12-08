@@ -10,6 +10,7 @@ type ProjectRow = {
   readonly checkout_path: string;
   readonly added_at: string;
   readonly paused: number;
+  readonly vibe_mode: number;
 };
 
 function toProject(row: ProjectRow): Project {
@@ -19,6 +20,7 @@ function toProject(row: ProjectRow): Project {
     checkoutPath: String(row.checkout_path),
     addedAt: String(row.added_at),
     paused: row.paused === 1,
+    vibeMode: row.vibe_mode === 1,
   };
 }
 
@@ -33,7 +35,7 @@ export class SqliteProjectRepository implements ProjectRepository {
     const row = this.database
       .prepare(
         `
-        SELECT id, owner, name, checkout_path, added_at, paused
+        SELECT id, owner, name, checkout_path, added_at, paused, vibe_mode
         FROM projects
         WHERE id = ?
       `,
@@ -47,7 +49,7 @@ export class SqliteProjectRepository implements ProjectRepository {
     const rows = this.database
       .prepare(
         `
-        SELECT id, owner, name, checkout_path, added_at, paused
+        SELECT id, owner, name, checkout_path, added_at, paused, vibe_mode
         FROM projects
         ORDER BY added_at
       `,
@@ -62,8 +64,8 @@ export class SqliteProjectRepository implements ProjectRepository {
       this.database
         .prepare(
           `
-          INSERT INTO projects (id, owner, name, checkout_path, added_at, paused)
-          VALUES (?, ?, ?, ?, ?, ?)
+          INSERT INTO projects (id, owner, name, checkout_path, added_at, paused, vibe_mode)
+          VALUES (?, ?, ?, ?, ?, ?, ?)
         `,
         )
         .run(
@@ -73,6 +75,7 @@ export class SqliteProjectRepository implements ProjectRepository {
           project.checkoutPath,
           project.addedAt,
           project.paused ? 1 : 0,
+          project.vibeMode ? 1 : 0,
         );
     } catch (error) {
       if (isUniqueConstraintViolation(error)) {
@@ -92,5 +95,17 @@ export class SqliteProjectRepository implements ProjectRepository {
       `,
       )
       .run(paused ? 1 : 0, id);
+  }
+
+  async setVibeMode(id: string, vibeMode: boolean): Promise<void> {
+    this.database
+      .prepare(
+        `
+        UPDATE projects
+        SET vibe_mode = ?
+        WHERE id = ?
+      `,
+      )
+      .run(vibeMode ? 1 : 0, id);
   }
 }

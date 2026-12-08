@@ -21,6 +21,7 @@ describe('SqliteProjectRepository', () => {
     checkoutPath: '/home/user/repo',
     addedAt: '2026-09-27T00:00:00.000Z',
     paused: false,
+    vibeMode: false,
   };
 
   beforeEach(() => {
@@ -77,6 +78,7 @@ describe('SqliteProjectRepository', () => {
         checkoutPath: '/home/user/other',
         addedAt: '2026-09-27T01:00:00.000Z',
         paused: false,
+        vibeMode: false,
       };
       await repository.save(project);
       await repository.save(otherProject);
@@ -106,6 +108,39 @@ describe('SqliteProjectRepository', () => {
       await repository.setPaused('moritz/aisf', false);
 
       expect(await repository.findById('moritz/aisf')).toEqual(project);
+    });
+  });
+
+  describe('setVibeMode', () => {
+    it('should store vibe mode in findById and list and leave paused unchanged when set to true', async () => {
+      await repository.save({ ...project, paused: true });
+
+      await repository.setVibeMode('moritz/aisf', true);
+
+      const expected = { ...project, paused: true, vibeMode: true };
+      expect(await repository.findById('moritz/aisf')).toEqual(expected);
+      expect(await repository.list()).toEqual([expected]);
+    });
+  });
+
+  describe('migration 16', () => {
+    it('should read vibeMode false when the project was saved before the migration', async () => {
+      database.close();
+      database = openDatabase(join(homeDirectory, 'old.db'));
+      runMigrations(
+        database,
+        migrations.filter((migration) => migration.version < 16),
+      );
+      database
+        .prepare(
+          `INSERT INTO projects (id, owner, name, checkout_path, added_at)
+           VALUES ('moritz/aisf', 'moritz', 'aisf', '/home/user/repo', '2026-09-27T00:00:00.000Z')`,
+        )
+        .run();
+
+      runMigrations(database, migrations);
+
+      expect(await new SqliteProjectRepository(database).findById('moritz/aisf')).toEqual(project);
     });
   });
 });
