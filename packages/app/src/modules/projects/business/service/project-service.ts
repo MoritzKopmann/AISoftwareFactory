@@ -57,6 +57,7 @@ export class ProjectService {
       checkoutPath,
       addedAt: clock.now(),
       paused: false,
+      vibeMode: false,
     };
 
     await projectRepository.save(project);

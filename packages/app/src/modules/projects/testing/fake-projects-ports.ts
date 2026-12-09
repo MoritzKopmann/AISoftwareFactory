@@ -52,6 +52,13 @@ export class FakeProjectRepository implements ProjectRepository {
       this.projectsById.set(id, { ...project, paused });
     }
   }
+
+  async setVibeMode(id: string, vibeMode: boolean): Promise<void> {
+    const project = this.projectsById.get(id);
+    if (project !== undefined) {
+      this.projectsById.set(id, { ...project, vibeMode });
+    }
+  }
 }
 
 export class FakeLabelSync implements LabelSync {

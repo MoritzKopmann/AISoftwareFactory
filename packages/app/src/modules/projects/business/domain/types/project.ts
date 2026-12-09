@@ -4,4 +4,5 @@ export type Project = {
   readonly checkoutPath: string;
   readonly addedAt: string;
   readonly paused: boolean;
+  readonly vibeMode: boolean;
 };

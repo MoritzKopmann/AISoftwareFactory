@@ -5,4 +5,5 @@ export interface ProjectRepository {
   list(): Promise<ReadonlyArray<Project>>;
   save(project: Project): Promise<void>;
   setPaused(id: string, paused: boolean): Promise<void>;
+  setVibeMode(id: string, vibeMode: boolean): Promise<void>;
 }
