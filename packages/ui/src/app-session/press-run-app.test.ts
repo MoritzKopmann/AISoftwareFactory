@@ -60,7 +60,7 @@ describe('pressRunApp', () => {
     expect(opened).toEqual(['#/projects/acme/shop/app']);
   });
 
-  it('should open no tab and carry the message when the press is refused', async () => {
+  it('should open no tab and carry the message and status when the press is refused', async () => {
     const { opened, request, openTab } = build();
 
     const outcome = await pressRunApp(
@@ -70,7 +70,7 @@ describe('pressRunApp', () => {
       openTab,
     );
 
-    expect(outcome).toEqual({ kind: 'failed', message: 'Usage is paused.' });
+    expect(outcome).toEqual({ kind: 'failed', message: 'Usage is paused.', status: 409 });
     expect(opened).toEqual([]);
   });
 
