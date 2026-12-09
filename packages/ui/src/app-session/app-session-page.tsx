@@ -27,7 +27,7 @@ import { describeRunPanel } from '../tickets/describe-run-panel.js';
 import { describeSessionPanel } from '../tickets/describe-session-panel.js';
 import { editCheckpointDraft } from '../tickets/edit-checkpoint-draft.js';
 import type { SessionView } from '../tickets/fold-session-view.js';
-import { MessageField } from '../tickets/message-field.js';
+import { MessageField, type MessageFieldCopy } from '../tickets/message-field.js';
 import { PermissionPrompt } from '../tickets/permission-prompt.js';
 import { RunPanel } from '../tickets/run-panel.js';
 import { sendMessage } from '../tickets/send-message.js';
@@ -174,6 +174,16 @@ type AppSessionViewProps = {
   readonly onMessageSend: () => void;
 };
 
+const messageFieldCopy: MessageFieldCopy = {
+  noRunPlaceholder: 'No session yet',
+  noRunHint: 'No session yet. Run app on the project page starts one.',
+  endedHint: 'Sending resumes the session.',
+};
+
+function hasEndedRun(response: SessionRunsResponse | undefined): boolean {
+  return response?.activeRun === undefined && response?.lastRun !== undefined;
+}
+
 /** The application session page: head bar, then one column of prompts, ended note and the session panel with its message field. */
 export function AppSessionView(props: AppSessionViewProps): ReactNode {
   const { poll, permission, checkpoint } = props;
@@ -231,6 +241,8 @@ export function AppSessionView(props: AppSessionViewProps): ReactNode {
           footer={
             <MessageField
               {...props.messageField}
+              ended={hasEndedRun(poll.response)}
+              copy={messageFieldCopy}
               onDraftChange={props.onMessageDraftChange}
               onSend={props.onMessageSend}
             />
@@ -240,6 +252,15 @@ export function AppSessionView(props: AppSessionViewProps): ReactNode {
             view={props.sessionView}
             opened={props.opened}
             onToggle={props.onToggle}
+            noSession={
+              <div className="as-none">
+                <p className="sv-line">No application session yet</p>
+                <p className="sm">Press Run app on the project page to start one. It opens here.</p>
+                <a className="btn as-none-link" href={`#/projects/${props.projectId}`}>
+                  Go to {repoName}
+                </a>
+              </div>
+            }
           />
         </SessionPanel>
       </div>
