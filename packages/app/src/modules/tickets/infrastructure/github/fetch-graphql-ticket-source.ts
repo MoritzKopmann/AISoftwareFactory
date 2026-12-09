@@ -78,6 +78,17 @@ const ticketQuery = `
   }
 `;
 
+const pullRequestChecksQuery = `
+  query ($owner: String!, $name: String!, $number: Int!) {
+    rateLimit { resetAt }
+    repository(owner: $owner, name: $name) {
+      pullRequest(number: $number) {
+        commits(last: 1) { nodes { commit { statusCheckRollup { state } } } }
+      }
+    }
+  }
+`;
+
 type ReviewNode = {
   readonly state: string;
   readonly body: string;
@@ -142,6 +153,20 @@ type ClosedTicketsAnswer = {
   };
 };
 
+type PullRequestChecksAnswer = {
+  readonly data: {
+    readonly repository: {
+      readonly pullRequest: {
+        readonly commits: {
+          readonly nodes: ReadonlyArray<{
+            readonly commit: { readonly statusCheckRollup: { readonly state: string } | null };
+          }>;
+        };
+      } | null;
+    };
+  };
+};
+
 type TicketAnswer = {
   readonly data: {
     readonly repository: {
@@ -201,6 +226,18 @@ export class FetchGraphQLTicketSource implements TicketSource {
       return undefined;
     }
     return toTicket(found, found.state === 'CLOSED' ? 'closed' : 'open');
+  }
+
+  async pullRequestChecks(
+    repository: RepositoryReference,
+    pullRequestNumber: number,
+  ): Promise<ClosingPullRequest['checks']> {
+    const answer = await this.query<PullRequestChecksAnswer>(pullRequestChecksQuery, {
+      ...repositoryVariables(repository),
+      number: pullRequestNumber,
+    });
+    const rollup = answer.data.repository.pullRequest?.commits.nodes[0]?.commit.statusCheckRollup;
+    return toChecks(rollup?.state);
   }
 
   private async query<Answer>(
