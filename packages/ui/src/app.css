@@ -1093,6 +1093,60 @@ details:not([open]) .t-hide {
   border-bottom: 1px solid var(--border-strong);
 }
 
+.app-bar {
+  flex: none;
+  display: grid;
+  gap: 6px;
+  padding: 14px 24px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border-strong);
+}
+
+.app-bar-back {
+  justify-self: start;
+  font: 400 var(--text-size-sm) / var(--line-sm) var(--font-ui);
+  color: var(--muted);
+  text-decoration: underline;
+  text-decoration-color: var(--border-strong);
+  text-underline-offset: 2px;
+}
+
+.app-bar-title {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.app-bar-title h1 {
+  margin: 0;
+  text-transform: none;
+  letter-spacing: 0;
+  font: 700 22px / 1.25 var(--font-ui);
+}
+
+.app-bar-repo {
+  font: 400 var(--text-size-sm) / var(--line-sm) var(--font-mono);
+  color: var(--muted);
+}
+
+.as-stack {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 16px 24px 24px;
+}
+
+.as-stack > * {
+  flex: none;
+}
+
+.as-stack > .session-panel {
+  flex: 1;
+  min-height: 0;
+}
+
 .tp-id {
   display: grid;
   gap: 6px;

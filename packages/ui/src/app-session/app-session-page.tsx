@@ -119,6 +119,7 @@ export function AppSessionPage({ liveUpdates, projectId, pausedUntil }: AppSessi
 
   return (
     <AppSessionView
+      projectId={projectId}
       poll={poll}
       sessionView={session.view}
       opened={session.opened}
@@ -153,6 +154,7 @@ function messageDraft(message: MessageDraft | undefined): string {
 }
 
 type AppSessionViewProps = {
+  readonly projectId: string;
   readonly poll: TicketRunPoll<SessionRunsResponse>;
   readonly sessionView: SessionView;
   readonly opened: ReadonlySet<string>;
@@ -172,48 +174,55 @@ type AppSessionViewProps = {
   readonly onMessageSend: () => void;
 };
 
-/** The application session page: prompts, ended note and the session panel with its message field. */
+/** The application session page: head bar, then one column of prompts, ended note and the session panel with its message field. */
 export function AppSessionView(props: AppSessionViewProps): ReactNode {
   const { poll, permission, checkpoint } = props;
   const panel = describeRunPanel(
     { ...poll, stopping: props.stopping, pausedUntil: props.pausedUntil },
     props.now,
   );
+  const repoName = props.projectId.split('/').at(-1);
   const runStartedAt = (poll.response?.activeRun ?? poll.response?.lastRun)?.startedAt;
   return (
     <main className="page ticket-page">
-      <div className="tp-cols">
-        <div className="tp-left">
-          <PermissionPrompt
-            description={permission}
-            onAnswer={(decision) => {
-              if (permission.kind === 'shown') {
-                props.onPermissionAnswer(
-                  {
-                    runId: permission.runId,
-                    ...(permission.waitingSince === undefined
-                      ? {}
-                      : { waitingSince: permission.waitingSince }),
-                  },
-                  decision,
-                );
-              }
-            }}
-          />
-          <CheckpointPrompt
-            description={checkpoint}
-            onDraftChange={(draft) => {
-              if (checkpoint.kind === 'shown')
-                props.onCheckpointDraftChange(checkpoint.runId, draft);
-            }}
-            onSend={() => {
-              if (checkpoint.kind === 'shown') {
-                props.onCheckpointSend(checkpoint.runId, checkpoint.draft);
-              }
-            }}
-          />
-          <RunPanel description={panel} />
+      <header className="app-bar">
+        <a className="app-bar-back" href={`#/projects/${props.projectId}`}>
+          ← {repoName}
+        </a>
+        <div className="app-bar-title">
+          <h1>Application session</h1>
+          <span className="app-bar-repo">{props.projectId}</span>
         </div>
+      </header>
+      <div className="as-stack">
+        <PermissionPrompt
+          description={permission}
+          onAnswer={(decision) => {
+            if (permission.kind === 'shown') {
+              props.onPermissionAnswer(
+                {
+                  runId: permission.runId,
+                  ...(permission.waitingSince === undefined
+                    ? {}
+                    : { waitingSince: permission.waitingSince }),
+                },
+                decision,
+              );
+            }
+          }}
+        />
+        <CheckpointPrompt
+          description={checkpoint}
+          onDraftChange={(draft) => {
+            if (checkpoint.kind === 'shown') props.onCheckpointDraftChange(checkpoint.runId, draft);
+          }}
+          onSend={() => {
+            if (checkpoint.kind === 'shown') {
+              props.onCheckpointSend(checkpoint.runId, checkpoint.draft);
+            }
+          }}
+        />
+        <RunPanel description={panel} />
         <SessionPanel
           description={describeSessionPanel(panel, props.sessionView, poll.response?.lastRun)}
           onRetry={props.onRetry}
