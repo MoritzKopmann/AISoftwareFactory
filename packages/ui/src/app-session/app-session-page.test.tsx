@@ -17,6 +17,7 @@ function render(response: AppSessionResponse): string {
   );
   return renderToStaticMarkup(
     <AppSessionView
+      projectId="acme/shop"
       poll={{ response, lastPollFailed: false }}
       sessionView={{ kind: 'waiting' }}
       opened={new Set()}
@@ -66,5 +67,27 @@ describe('AppSessionView', () => {
     });
 
     expect(markup).toContain('Which device?');
+  });
+
+  it('should link back to the project page with the repo name when rendered', () => {
+    const markup = render({ lastRun: ended });
+
+    expect(markup).toContain('href="#/projects/acme/shop"');
+    expect(markup).toContain('shop</a>');
+  });
+
+  it('should show the title and the repo id in the head bar when rendered', () => {
+    const markup = render({ lastRun: ended });
+
+    expect(markup).toContain('<h1>Application session</h1>');
+    expect(markup).toContain('acme/shop</span>');
+  });
+
+  it('should put the checkpoint prompt above the session panel when the run waits for one', () => {
+    const markup = render({
+      activeRun: { ...live, waitingFor: { kind: 'checkpoint', request: 'Which device?' } },
+    });
+
+    expect(markup.indexOf('Which device?')).toBeLessThan(markup.indexOf('id="ticket-session"'));
   });
 });
