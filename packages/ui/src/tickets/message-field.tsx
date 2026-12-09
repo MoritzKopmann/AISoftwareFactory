@@ -12,11 +12,29 @@ export type MessageFieldError = {
   readonly status?: string;
 };
 
+/** Copy that replaces the ticket page's: the application session page passes its own. */
+export type MessageFieldCopy = {
+  readonly noRunPlaceholder: string;
+  readonly noRunHint: string;
+  readonly endedHint: string;
+};
+
+const liveHint = 'The agent reads it at its next step. The run goes on.';
+
+const ticketCopy: MessageFieldCopy = {
+  noRunPlaceholder: 'No active run',
+  noRunHint: 'No active run. Messages go to a running agent.',
+  endedHint: liveHint,
+};
+
 export type MessageFieldProps = {
   readonly draft: string;
   readonly pressable: boolean;
   readonly sending: boolean;
   readonly noActiveRun: boolean;
+  /** The last run has ended; a message resumes it. */
+  readonly ended?: boolean;
+  readonly copy?: MessageFieldCopy;
   readonly error?: MessageFieldError;
   readonly held?: { readonly heldUntilLabel?: string };
   readonly onDraftChange: (draft: string) => void;
@@ -32,6 +50,8 @@ export function MessageField({
   pressable,
   sending,
   noActiveRun,
+  ended = false,
+  copy = ticketCopy,
   error,
   held,
   onDraftChange,
@@ -66,7 +86,7 @@ export function MessageField({
           className={atLimit ? 'over' : undefined}
           rows={1}
           maxLength={checkpointAnswerCharacterLimit}
-          placeholder={noActiveRun ? 'No active run' : 'Message the agent'}
+          placeholder={noActiveRun ? copy.noRunPlaceholder : 'Message the agent'}
           aria-describedby={hintId}
           value={draft}
           readOnly={sending}
@@ -95,7 +115,7 @@ export function MessageField({
       </div>
       <div className="mf-foot">
         <span className={atLimit ? 'sm hint at' : 'sm hint'} id={hintId}>
-          {describeHint(noActiveRun, atLimit)}
+          {describeHint(noActiveRun, atLimit, ended, copy)}
         </span>
         {!noActiveRun && (
           <span className={atLimit ? 'count at' : 'count'}>
@@ -112,10 +132,15 @@ export function MessageField({
   );
 }
 
-function describeHint(noActiveRun: boolean, atLimit: boolean): string {
-  if (noActiveRun) return 'No active run. Messages go to a running agent.';
+function describeHint(
+  noActiveRun: boolean,
+  atLimit: boolean,
+  ended: boolean,
+  copy: MessageFieldCopy,
+): string {
+  if (noActiveRun) return copy.noRunHint;
   if (atLimit) return 'Limit reached. Shorten the message to add more.';
-  return 'The agent reads it at its next step. The run goes on.';
+  return ended ? copy.endedHint : liveHint;
 }
 
 // One line is 48px; the field grows with its text up to 240px, then scrolls.
