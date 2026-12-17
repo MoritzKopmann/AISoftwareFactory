@@ -87,6 +87,7 @@ describe('ProjectService', () => {
         checkoutPath,
         addedAt,
         paused: false,
+        vibeMode: false,
       });
       expect(await projectRepository.findById('moritz/aisf')).toEqual(project);
     });
@@ -134,6 +135,7 @@ describe('ProjectService', () => {
         checkoutPath: '/some/other/path',
         addedAt,
         paused: false,
+        vibeMode: false,
       });
 
       await expect(service.add(checkoutPath)).rejects.toThrow(ProjectAlreadyAddedError);
@@ -149,6 +151,7 @@ describe('ProjectService', () => {
         checkoutPath: '/some/other/path',
         addedAt,
         paused: false,
+        vibeMode: false,
       });
 
       await expect(service.add(checkoutPath)).rejects.toThrow(ProjectAlreadyAddedError);
@@ -162,6 +165,7 @@ describe('ProjectService', () => {
         checkoutPath: '/some/other/path',
         addedAt,
         paused: false,
+        vibeMode: false,
       });
 
       await expect(service.add(checkoutPath)).rejects.toThrow(ProjectAlreadyAddedError);
@@ -196,6 +200,7 @@ describe('ProjectService', () => {
         checkoutPath: '/some/other/path',
         addedAt,
         paused: false,
+        vibeMode: false,
       });
 
       await expect(service.add(checkoutPath)).rejects.toThrow(ProjectAlreadyAddedError);
@@ -226,6 +231,7 @@ describe('ProjectService', () => {
       checkoutPath,
       addedAt,
       paused: false,
+      vibeMode: false,
     };
 
     it('should return every saved project with its freshly computed contract report when listing', async () => {
@@ -268,6 +274,7 @@ describe('ProjectService', () => {
       checkoutPath,
       addedAt,
       paused: false,
+      vibeMode: false,
     };
 
     it('should return the project paused and list it paused when pausing', async () => {
