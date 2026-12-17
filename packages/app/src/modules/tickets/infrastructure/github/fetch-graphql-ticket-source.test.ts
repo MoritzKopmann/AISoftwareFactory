@@ -522,4 +522,77 @@ describe('FetchGraphQLTicketSource', () => {
       expect(ticket).toBeUndefined();
     });
   });
+
+  describe('pullRequestChecks', () => {
+    function rollupAnswer(rollup: { state: string } | null): Response {
+      return new Response(
+        JSON.stringify({
+          data: {
+            repository: {
+              pullRequest: { commits: { nodes: [{ commit: { statusCheckRollup: rollup } }] } },
+            },
+          },
+        }),
+        { status: 200 },
+      );
+    }
+
+    it('should return none when the head commit has no rollup', async () => {
+      const scriptedFetch = new ScriptedFetch([rollupAnswer(null)]);
+
+      const checks = await createSource(scriptedFetch).pullRequestChecks(repository, 7);
+
+      expect(checks).toBe('none');
+    });
+
+    it.each([
+      ['SUCCESS', 'passing'],
+      ['FAILURE', 'failing'],
+      ['ERROR', 'failing'],
+      ['PENDING', 'pending'],
+      ['EXPECTED', 'pending'],
+    ])('should map the rollup state %s to %s when GitHub answers it', async (state, expected) => {
+      const scriptedFetch = new ScriptedFetch([rollupAnswer({ state })]);
+
+      const checks = await createSource(scriptedFetch).pullRequestChecks(repository, 7);
+
+      expect(checks).toBe(expected);
+    });
+
+    it('should ask for the pull request number when it reads', async () => {
+      const scriptedFetch = new ScriptedFetch([rollupAnswer(null)]);
+
+      await createSource(scriptedFetch).pullRequestChecks(repository, 7);
+
+      expect(readRequestBody(scriptedFetch, 0).variables).toEqual({
+        owner: 'octo',
+        name: 'hello',
+        number: 7,
+      });
+    });
+
+    it('should throw GitHubRequestError when the answer has no repository', async () => {
+      const scriptedFetch = new ScriptedFetch([
+        new Response(
+          JSON.stringify({
+            data: { repository: null },
+            errors: [{ message: 'Could not resolve' }],
+          }),
+          { status: 200 },
+        ),
+      ]);
+
+      const failure = createSource(scriptedFetch).pullRequestChecks(repository, 7);
+
+      await expect(failure).rejects.toBeInstanceOf(GitHubRequestError);
+    });
+
+    it('should throw GitHubRateLimitedError when GitHub rate limits', async () => {
+      const scriptedFetch = new ScriptedFetch([answer('graphql-rate-limited.json')]);
+
+      const failure = createSource(scriptedFetch).pullRequestChecks(repository, 7);
+
+      await expect(failure).rejects.toBeInstanceOf(GitHubRateLimitedError);
+    });
+  });
 });

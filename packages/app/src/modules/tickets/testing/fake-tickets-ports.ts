@@ -6,6 +6,7 @@ import type { IdeaCreation } from '../business/port/github/idea-creation.js';
 import type { IdeaDraft } from '../business/domain/types/idea-draft.js';
 import type { IssueFeeds } from '../business/port/github/issue-feeds.js';
 import type { GitHubToken } from '../business/port/github/github-token.js';
+import type { ClosingPullRequest } from '../business/domain/types/closing-pull-request.js';
 import type { TicketSource } from '../business/port/github/ticket-source.js';
 
 export class FakeGitHubToken implements GitHubToken {
@@ -52,6 +53,10 @@ export class FakeTicketSource implements TicketSource {
   readonly ticketRequests: Array<{ repository: RepositoryReference; number: number }> = [];
   failure: Error | undefined;
   ticketFailure: Error | undefined;
+  readonly checksRequests: Array<{ repository: RepositoryReference; pullRequestNumber: number }> =
+    [];
+  checksToReturn: ClosingPullRequest['checks'] = 'none';
+  checksFailure: Error | undefined;
   readonly failuresByRepositoryName = new Map<string, Error>();
   release: Promise<void> | undefined;
 
@@ -76,6 +81,17 @@ export class FakeTicketSource implements TicketSource {
       throw this.ticketFailure;
     }
     return this.ticketsByNumber.get(number);
+  }
+
+  async pullRequestChecks(
+    repository: RepositoryReference,
+    pullRequestNumber: number,
+  ): Promise<ClosingPullRequest['checks']> {
+    this.checksRequests.push({ repository, pullRequestNumber });
+    if (this.checksFailure !== undefined) {
+      throw this.checksFailure;
+    }
+    return this.checksToReturn;
   }
 }
 
