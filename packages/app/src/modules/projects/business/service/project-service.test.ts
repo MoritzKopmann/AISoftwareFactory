@@ -303,6 +303,34 @@ describe('ProjectService', () => {
     });
   });
 
+  describe('setVibeMode', () => {
+    const savedProject = {
+      id: 'moritz/aisf',
+      repository: reference,
+      checkoutPath,
+      addedAt,
+      paused: false,
+      vibeMode: false,
+    };
+
+    it('should return the project with vibe mode on and its contract when switching it on', async () => {
+      const { service, projectRepository } = createSubject();
+      await projectRepository.save(savedProject);
+
+      const result = await service.setVibeMode('moritz/aisf', true);
+
+      expect(result).toMatchObject({ id: 'moritz/aisf', vibeMode: true });
+      expect(result.contract).toBeDefined();
+      expect((await projectRepository.findById('moritz/aisf'))?.vibeMode).toBe(true);
+    });
+
+    it('should throw ProjectNotFoundError when the project is unknown', async () => {
+      const { service } = createSubject();
+
+      await expect(service.setVibeMode('a/b', true)).rejects.toThrow(ProjectNotFoundError);
+    });
+  });
+
   describe('refreshCheckout', () => {
     it('should fetch the checkout of the project when it is registered', async () => {
       const { service, checkoutFetcher } = createSubject();
