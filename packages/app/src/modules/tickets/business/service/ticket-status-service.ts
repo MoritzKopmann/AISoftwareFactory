@@ -73,6 +73,22 @@ export class TicketStatusService {
     });
   }
 
+  async flagStuck(projectId: string, ticketNumber: number, reason: string): Promise<void> {
+    const project = await this.findProject(projectId);
+    if (project === undefined) {
+      return;
+    }
+    const live = await this.dependencies.ticketStatusWrites.readState(
+      project.repository,
+      ticketNumber,
+    );
+    await this.applyTransition(project, ticketNumber, live, {
+      kind: 'flag',
+      state: 'stuck',
+      comment: reason,
+    });
+  }
+
   async reset(projectId: string, ticketNumber: number): Promise<void> {
     const { ticketStatusWrites, runPort, events } = this.dependencies;
 
