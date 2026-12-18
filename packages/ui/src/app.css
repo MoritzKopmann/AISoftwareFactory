@@ -1147,6 +1147,32 @@ details:not([open]) .t-hide {
   min-height: 0;
 }
 
+.as-stack > .session-panel > .head {
+  min-height: 48px;
+}
+
+.as-none {
+  margin: auto;
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+  text-align: center;
+  max-width: 52ch;
+}
+
+.as-none > p {
+  margin: 0;
+}
+
+.as-none > .sv-line {
+  width: 100%;
+}
+
+.as-none > .btn {
+  min-height: 48px;
+  padding: 6px 16px;
+}
+
 .tp-id {
   display: grid;
   gap: 6px;

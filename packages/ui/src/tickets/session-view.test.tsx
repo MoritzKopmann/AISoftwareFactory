@@ -293,6 +293,33 @@ describe('SessionViewBody', () => {
     expect(markup).toContain('role="status"');
   });
 
+  it('should render the given content instead of the line when the session is missing', () => {
+    const markup = renderToStaticMarkup(
+      <SessionViewBody
+        view={{ kind: 'no-session' }}
+        opened={new Set()}
+        onToggle={ignore}
+        noSession={<p>No application session yet</p>}
+      />,
+    );
+
+    expect(markup).toContain('No application session yet');
+    expect(markup).not.toContain('This ticket has no run with a session');
+  });
+
+  it('should keep the entries line when given no-session content and entries are empty', () => {
+    const markup = renderToStaticMarkup(
+      <SessionViewBody
+        view={{ kind: 'waiting' }}
+        opened={new Set()}
+        onToggle={ignore}
+        noSession={<p>No application session yet</p>}
+      />,
+    );
+
+    expect(markup).not.toContain('No application session yet');
+  });
+
   it('should render both lines, the mark hidden from readers, when the transcript is missing', () => {
     const markup = renderSession({ kind: 'transcript-not-found' });
     expect(markup).toContain('<span aria-hidden="true">▲ </span>Transcript not found');

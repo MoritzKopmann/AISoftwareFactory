@@ -1,5 +1,5 @@
 import Markdown from 'markdown-to-jsx/react';
-import { memo } from 'react';
+import { memo, type ReactNode } from 'react';
 import { describeSessionView, type SessionTurnDescription } from './describe-session-view.js';
 import {
   describeResultParts,
@@ -18,10 +18,13 @@ type SessionViewBodyProps = {
   readonly view: SessionView;
   readonly opened: ReadonlySet<string>;
   readonly onToggle: (key: string) => void;
+  /** Replaces the ticket page's no-session line. */
+  readonly noSession?: ReactNode;
 };
 
-export function SessionViewBody({ view, opened, onToggle }: SessionViewBodyProps) {
+export function SessionViewBody({ view, opened, onToggle, noSession }: SessionViewBodyProps) {
   const description = describeSessionView(view);
+  const givenNoSession = view.kind === 'no-session' && noSession !== undefined;
   return (
     <>
       {description.kind === 'loading' && (
@@ -34,7 +37,8 @@ export function SessionViewBody({ view, opened, onToggle }: SessionViewBodyProps
           </p>
         </>
       )}
-      {description.kind === 'system-line' && (
+      {givenNoSession && noSession}
+      {description.kind === 'system-line' && !givenNoSession && (
         <div className="sv-line" role="status">
           {description.message}
         </div>

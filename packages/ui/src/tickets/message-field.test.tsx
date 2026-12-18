@@ -151,6 +151,47 @@ describe('MessageField', () => {
     expect(markup).not.toContain('class="count');
   });
 
+  it('should use the given copy when there is no active run', () => {
+    const markup = render({
+      noActiveRun: true,
+      copy: {
+        noRunPlaceholder: 'No session yet',
+        noRunHint: 'No session yet. Run app on the project page starts one.',
+        endedHint: 'Sending resumes the session.',
+      },
+    });
+
+    expect(markup).toContain('placeholder="No session yet"');
+    expect(markup).toContain('No session yet. Run app on the project page starts one.');
+    expect(markup).not.toContain('class="count');
+  });
+
+  it('should show the ended hint and the count when the session has ended', () => {
+    const markup = render({
+      ended: true,
+      copy: {
+        noRunPlaceholder: 'No session yet',
+        noRunHint: 'No session yet.',
+        endedHint: 'Sending resumes the session.',
+      },
+    });
+
+    expect(markup).toContain('Sending resumes the session.');
+    expect(markup).not.toContain('The run goes on.');
+    expect(markup).toContain('placeholder="Message the agent"');
+    expect(markup).toContain('class="count');
+  });
+
+  it('should keep the limit hint when the session has ended and the draft is at the limit', () => {
+    const markup = render({
+      ended: true,
+      draft: 'x'.repeat(10_000),
+      copy: { noRunPlaceholder: 'a', noRunHint: 'b', endedHint: 'Sending resumes the session.' },
+    });
+
+    expect(markup).toContain('Limit reached.');
+  });
+
   it('should mark the textarea, hint and counter when the draft is at the limit', () => {
     const markup = render({ draft: 'a'.repeat(10_000), pressable: true });
 
