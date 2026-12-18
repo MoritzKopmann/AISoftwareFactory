@@ -1,6 +1,7 @@
 import type { LiveUpdates } from '../live/live-updates.js';
 import type { ProjectResponse } from '@aisf/app/api-schemas/projects-schemas.js';
 import { NeedsYou } from '../board/needs-you.js';
+import { RunAppForm } from '../app-session/run-app-form.js';
 import { NewIdeaForm } from './new-idea-form.js';
 import { Board, BoardSkeleton } from '../board/board.js';
 import { describeBoard } from '../board/describe-board.js';
@@ -65,7 +66,12 @@ function RegisteredProjectPage({
           projectId={project.id}
           tickets={state.response?.board?.rows.flatMap((row) => row.tickets)}
         />
-        <NewIdeaForm projectId={project.id} />
+        <div className="start-wrap">
+          <div className="start-row">
+            <NewIdeaForm projectId={project.id} />
+            <RunAppForm liveUpdates={liveUpdates} projectId={project.id} />
+          </div>
+        </div>
         <NeedsYou liveUpdates={liveUpdates} projectId={project.id} />
         {skeletonVisible ? (
           <BoardSkeleton />

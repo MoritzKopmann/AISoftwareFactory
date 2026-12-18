@@ -1,7 +1,8 @@
 import { isRequestFailure } from '../shared/is-request-failure.js';
 
 export type PressRunAppOutcome =
-  { readonly kind: 'opened' } | { readonly kind: 'failed'; readonly message: string };
+  | { readonly kind: 'opened' }
+  | { readonly kind: 'failed'; readonly message: string; readonly status?: number };
 
 /** Starts or continues the project's application session, then opens its route in a new tab. */
 export async function pressRunApp(
@@ -30,5 +31,9 @@ export async function pressRunApp(
     if (!(error instanceof SyntaxError)) throw error;
     return {};
   })) as { message?: unknown };
-  return { kind: 'failed', message: typeof body.message === 'string' ? body.message : '' };
+  return {
+    kind: 'failed',
+    message: typeof body.message === 'string' ? body.message : '',
+    status: response.status,
+  };
 }
