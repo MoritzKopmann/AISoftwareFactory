@@ -56,6 +56,7 @@ function createSubject(runningTicketNumbers: ReadonlyArray<number> = []) {
             checkoutPath: '/checkout',
             addedAt: startedAt,
             paused: false,
+            vibeMode: false,
             contract: { passed: true, missingSlots: [], missingKeys: [] },
           },
         ],

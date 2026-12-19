@@ -14,6 +14,7 @@ export function toProjectAddedResponse(project: Project): ProjectAddedResponse {
     checkoutPath: project.checkoutPath,
     addedAt: project.addedAt,
     paused: project.paused,
+    vibeMode: project.vibeMode,
   };
 }
 
@@ -35,6 +36,7 @@ export function toProjectDto(project: ProjectWithContract): ProjectDto {
     checkoutPath: project.checkoutPath,
     addedAt: project.addedAt,
     paused: project.paused,
+    vibeMode: project.vibeMode,
     contract: {
       passed: project.contract.passed,
       missingSlots: project.contract.missingSlots,

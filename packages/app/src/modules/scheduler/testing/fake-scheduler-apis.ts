@@ -77,6 +77,7 @@ export function fakeProjectsApi(paused = false): Pick<ProjectsApi, 'list'> {
         checkoutPath: '/checkout',
         addedAt: '2026-09-29T08:00:00.000Z',
         paused,
+        vibeMode: false,
         contract: { passed: true, missingSlots: [], missingKeys: [] },
       },
     ],

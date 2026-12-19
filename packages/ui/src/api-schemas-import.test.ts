@@ -9,6 +9,7 @@ describe('@aisf/app/api-schemas', () => {
       checkoutPath: '/repo',
       addedAt: '2026-01-01T00:00:00.000Z',
       paused: false,
+      vibeMode: false,
       contract: { passed: true, missingSlots: [], missingKeys: [] },
     };
 

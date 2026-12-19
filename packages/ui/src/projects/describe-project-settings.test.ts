@@ -9,6 +9,7 @@ function project(paused: boolean): ProjectResponse {
     checkoutPath: '/checkouts/postcards',
     addedAt: '2026-01-01T00:00:00Z',
     paused,
+    vibeMode: false,
     contract: { passed: true, missingSlots: [], missingKeys: [] },
   };
 }

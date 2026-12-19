@@ -97,4 +97,21 @@ describe('createProjectsModule', () => {
 
     expect(list).toMatchObject([{ id: 'owner/name', paused: true }]);
   });
+
+  it('should show vibeMode true in ProjectsApi.list when the project has it on', async () => {
+    const projectRepository = new FakeProjectRepository();
+    await projectRepository.save({
+      id: 'owner/name',
+      repository: { owner: 'owner', name: 'name' },
+      checkoutPath: '/repo',
+      addedAt: '2026-01-01T00:00:00.000Z',
+      paused: false,
+      vibeMode: true,
+    });
+    const projects = createSubject({ projectRepository });
+
+    const list = await projects.internal.list();
+
+    expect(list).toMatchObject([{ id: 'owner/name', vibeMode: true }]);
+  });
 });
