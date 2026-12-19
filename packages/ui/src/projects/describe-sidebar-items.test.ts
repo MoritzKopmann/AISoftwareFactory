@@ -9,6 +9,7 @@ function project(owner: string, name: string): ProjectResponse {
     checkoutPath: `/checkouts/${name}`,
     addedAt: '2026-01-01T00:00:00Z',
     paused: false,
+    vibeMode: false,
     contract: { passed: true, missingSlots: [], missingKeys: [] },
   };
 }

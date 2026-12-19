@@ -185,6 +185,57 @@ describe('createProjectsRoutes', () => {
       });
     });
 
+    it('should answer 200 with vibeMode true and paused unchanged when vibeMode is set to true', async () => {
+      const { app } = createSubject();
+      await postProject(app);
+
+      const response = await patchProject(app, '/api/projects/owner/name', { vibeMode: true });
+
+      expect(response.status).toBe(200);
+      expect(await response.json()).toMatchObject({ paused: false, vibeMode: true });
+    });
+
+    it('should answer 200 with vibeMode unchanged when only paused is set', async () => {
+      const { app, projectRepository } = createSubject();
+      await postProject(app);
+      await projectRepository.setVibeMode('owner/name', true);
+
+      const response = await patchProject(app, '/api/projects/owner/name', { paused: true });
+
+      expect(await response.json()).toMatchObject({ paused: true, vibeMode: true });
+    });
+
+    it('should apply both fields and reply with the final project when both are sent', async () => {
+      const { app } = createSubject();
+      await postProject(app);
+
+      const response = await patchProject(app, '/api/projects/owner/name', {
+        paused: true,
+        vibeMode: true,
+      });
+
+      expect(await response.json()).toMatchObject({ paused: true, vibeMode: true });
+    });
+
+    it('should answer 400 when the body is empty', async () => {
+      const { app } = createSubject();
+      await postProject(app);
+
+      const response = await patchProject(app, '/api/projects/owner/name', {});
+
+      expect(response.status).toBe(400);
+    });
+
+    it('should show vibeMode true in the list when the project has it on', async () => {
+      const { app, projectRepository } = createSubject();
+      await postProject(app);
+      await projectRepository.setVibeMode('owner/name', true);
+
+      const response = await app.request('/api/projects');
+
+      expect(await response.json()).toMatchObject([{ vibeMode: true }]);
+    });
+
     it('should answer 400 and leave the project unchanged when paused is not a boolean', async () => {
       const { app, projectRepository } = createSubject();
       await postProject(app);
