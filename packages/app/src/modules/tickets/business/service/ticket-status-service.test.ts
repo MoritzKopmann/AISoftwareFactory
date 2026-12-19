@@ -13,6 +13,59 @@ import { TicketStatusService } from './ticket-status-service.js';
 import { unusedTicketStatusDependencies } from '../../testing/unused-dependencies.js';
 
 describe('TicketStatusService', () => {
+  describe('flagStuck', () => {
+    function buildSubject(projects: ProjectPort) {
+      const ticketStatusWrites = new FakeTicketStatusWrites();
+      ticketStatusWrites.liveStatus = 'in-review';
+      ticketStatusWrites.liveWaiting = true;
+      const events = new FakeEventPublisher();
+      const useCase = new TicketStatusService({
+        ...unusedTicketStatusDependencies,
+        ticketStatusWrites,
+        projectPort: projects,
+        events,
+      });
+      return { useCase, ticketStatusWrites, events };
+    }
+
+    it('should set stuck, clear waiting, emit and comment the reason when the ticket is waiting', async () => {
+      const { useCase, ticketStatusWrites, events } = buildSubject(
+        new FakeProjectPort([{ projectId: 'p', repository: { owner: 'o', name: 'n' } }]),
+      );
+
+      await useCase.flagStuck('p', 5, 'Pipeline still pending after 1 h');
+
+      expect(ticketStatusWrites.calls).toEqual([
+        'readState',
+        'setSecondaryState #5 waiting off',
+        'setSecondaryState #5 stuck on',
+        'comment #5: Pipeline still pending after 1 h',
+      ]);
+      expect(events.emittedEvents).toEqual([
+        {
+          name: 'ticket.status-written',
+          payload: {
+            projectId: 'p',
+            ticketNumber: 5,
+            from: 'in-review',
+            to: 'in-review',
+            waiting: false,
+            stuck: true,
+          },
+        },
+      ]);
+    });
+
+    it('should write nothing when the project is unknown', async () => {
+      const { useCase, ticketStatusWrites, events } = buildSubject(new FakeProjectPort([]));
+
+      await useCase.flagStuck('p', 5, 'x');
+
+      expect(ticketStatusWrites.calls).toEqual([]);
+      expect(events.emittedEvents).toEqual([]);
+    });
+  });
+
   describe('beginAnswer', () => {
     function buildSubject(
       waiting: boolean,

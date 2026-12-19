@@ -224,6 +224,60 @@ describe('TicketReadService', () => {
     });
   });
 
+  describe('readPullRequestChecks', () => {
+    const now = '2026-09-28T12:00:00.000Z';
+
+    function createSubject(sync: RepositoryWatch['sync']) {
+      const ticketSource = new FakeTicketSource({
+        takenAt: now,
+        openTickets: [],
+        recentlyClosedTickets: [],
+        closedTotalCount: 0,
+      });
+      const watchStore = new InMemoryWatchStore();
+      watchStore.saveWatch({
+        projectId: 'p',
+        repository: { owner: 'o', name: 'n' },
+        sync,
+      });
+      const service = new TicketReadService({
+        ...unusedTicketReadDependencies,
+        ticketSource,
+        clock: new FakeClock(now),
+        watchStore,
+      });
+      return { service, ticketSource };
+    }
+
+    it('should return what the ticket source answers when GitHub is not paused', async () => {
+      const { service, ticketSource } = createSubject({ state: 'pending' });
+      ticketSource.checksToReturn = 'pending';
+
+      const checks = await service.readPullRequestChecks('p', 7);
+
+      expect(checks).toBe('pending');
+      expect(ticketSource.checksRequests).toEqual([
+        { repository: { owner: 'o', name: 'n' }, pullRequestNumber: 7 },
+      ]);
+    });
+
+    it('should throw and not call the ticket source when the project is rate limited', async () => {
+      const { service, ticketSource } = createSubject({
+        state: 'failed',
+        cause: 'rate-limited',
+        message: 'limited',
+        failedAt: now,
+        retryAt: '2026-09-28T12:10:00.000Z',
+      });
+
+      await expect(service.readPullRequestChecks('p', 7)).rejects.toBeInstanceOf(
+        GitHubRateLimitedError,
+      );
+
+      expect(ticketSource.checksRequests).toEqual([]);
+    });
+  });
+
   describe('readProjectBoard', () => {
     const watch: RepositoryWatch = {
       projectId: 'owner/name',

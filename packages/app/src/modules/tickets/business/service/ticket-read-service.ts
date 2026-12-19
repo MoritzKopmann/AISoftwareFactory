@@ -1,3 +1,4 @@
+import { NotFoundError } from '../../../../shared/errors.js';
 import type { Clock } from '../../../../shared/clock/clock.js';
 import { buildNeedsYouRows } from '../domain/functions/build-needs-you-rows.js';
 import { buildProjectBoard } from '../domain/functions/build-project-board.js';
@@ -60,6 +61,23 @@ export class TicketReadService {
       }
       throw error;
     }
+  }
+
+  async readPullRequestChecks(
+    projectId: string,
+    pullRequestNumber: number,
+  ): Promise<'passing' | 'failing' | 'pending' | 'none'> {
+    const { ticketSource, clock, watchStore } = this.dependencies;
+    const storedWatch = watchStore.watch(projectId);
+    if (storedWatch === undefined) {
+      throw new NotFoundError(`${projectId} is unknown`);
+    }
+    const watch = presentWatch(storedWatch, watchStore.statusWrites(projectId));
+    const gate = findRateLimitGate([watch], clock.now());
+    if (gate !== undefined) {
+      throw new GitHubRateLimitedError(gate.message, new Date(gate.retryAt));
+    }
+    return ticketSource.pullRequestChecks(watch.repository, pullRequestNumber);
   }
 
   async readProjectBoard(projectId: string): Promise<ProjectBoard | undefined> {
