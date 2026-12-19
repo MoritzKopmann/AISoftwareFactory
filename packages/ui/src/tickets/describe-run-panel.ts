@@ -77,7 +77,9 @@ function endingNote(ending: RunEndingResponse, isTicket: boolean): string | unde
     case 'usage-limit':
       return undefined;
     case 'stopped':
-      return 'Run ended: you pressed Stop. The worktree and branch are left as they are.';
+      return isTicket
+        ? 'Run ended: you pressed Stop. The worktree and branch are left as they are.'
+        : 'Run ended: you pressed Stop. A running app is left as it is.';
     case 'crashed':
       return `Run ended: the session crashed. ${ending.reason}`;
     case 'app-restarted':

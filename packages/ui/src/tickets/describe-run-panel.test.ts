@@ -103,6 +103,22 @@ describe('describeRunPanel', () => {
     });
   });
 
+  it('should say a running app is left as it is when the application session ended on Stop', () => {
+    const applicationInput: RunPanelInput = {
+      response: ended({ kind: 'stopped' }),
+      answeredAt: localTime(9, 44, 58),
+      lastPollFailed: false,
+      stopping: false,
+      pausedUntil: undefined,
+    };
+
+    expect(describeRunPanel(applicationInput, now)).toEqual({
+      kind: 'ended',
+      endedLabel: 'Ended 09:47 · ran 6 min',
+      note: 'Run ended: you pressed Stop. A running app is left as it is.',
+    });
+  });
+
   it.each<[string, RunEndingResponse, string]>([
     [
       'crashed',
