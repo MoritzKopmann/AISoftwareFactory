@@ -39,6 +39,17 @@ export class TicketsFacade implements TicketsApi {
     return this.services.ticketStatusService.revertAnswer(projectId, ticketNumber);
   }
 
+  flagStuck(projectId: string, ticketNumber: number, reason: string): Promise<void> {
+    return this.services.ticketStatusService.flagStuck(projectId, ticketNumber, reason);
+  }
+
+  pullRequestChecks(
+    projectId: string,
+    pullRequestNumber: number,
+  ): Promise<'passing' | 'failing' | 'pending' | 'none'> {
+    return this.services.ticketReadService.readPullRequestChecks(projectId, pullRequestNumber);
+  }
+
   createIdea(repository: RepositoryReferenceDto, idea: IdeaDto): Promise<number> {
     return this.services.ideaService.create(toRepositoryReference(repository), toIdeaDraft(idea));
   }

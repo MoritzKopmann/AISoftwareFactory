@@ -13,6 +13,12 @@ export interface TicketsApi {
   ticket(projectId: string, number: number): Promise<ProjectTicketDto | undefined>;
   beginAnswer(projectId: string, ticketNumber: number): Promise<void>;
   revertAnswer(projectId: string, ticketNumber: number): Promise<void>;
+  flagStuck(projectId: string, ticketNumber: number, reason: string): Promise<void>;
+  /** May throw `GitHubRateLimitedError`: an upstream error crosses the facade. */
+  pullRequestChecks(
+    projectId: string,
+    pullRequestNumber: number,
+  ): Promise<'passing' | 'failing' | 'pending' | 'none'>;
   /** Returns the number of the new idea. */
   createIdea(repository: RepositoryReferenceDto, idea: IdeaDto): Promise<number>;
 }
