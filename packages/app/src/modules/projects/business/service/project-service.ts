@@ -102,4 +102,15 @@ export class ProjectService {
     await projectRepository.setPaused(id, paused);
     return { ...project, paused, contract: await skillPort.check(project.checkoutPath) };
   }
+
+  async setVibeMode(id: string, vibeMode: boolean): Promise<ProjectWithContract> {
+    const { projectRepository, skillPort } = this.dependencies;
+    const project = await projectRepository.findById(id);
+    if (project === undefined) {
+      throw new ProjectNotFoundError(`${id} is not a registered project`);
+    }
+
+    await projectRepository.setVibeMode(id, vibeMode);
+    return { ...project, vibeMode, contract: await skillPort.check(project.checkoutPath) };
+  }
 }
