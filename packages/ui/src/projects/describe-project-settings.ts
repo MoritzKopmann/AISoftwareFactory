@@ -20,9 +20,17 @@ export type ProjectSettingsBody =
       readonly paused: boolean;
       readonly statusLabel: 'Active' | 'Paused';
       readonly action: { readonly label: string; readonly saving: boolean };
+      readonly vibeMode: VibeModeDescription;
       readonly note?: string;
       readonly error?: string;
     };
+
+export type VibeModeDescription = {
+  readonly on: boolean;
+  readonly statusLabel: 'On' | 'Off';
+  readonly action: { readonly label: string; readonly saving: boolean };
+  readonly error?: string;
+};
 
 export type ProjectSettingsDescription = {
   readonly backLabel: string;
@@ -33,6 +41,7 @@ export function describeProjectSettings(
   id: string,
   load: ProjectSettingsLoad,
   save: ProjectSettingsSave,
+  vibeSave: ProjectSettingsSave = { kind: 'idle' },
 ): ProjectSettingsDescription {
   const backLabel = id.slice(id.indexOf('/') + 1);
   if (load.kind === 'loading') {
@@ -52,10 +61,14 @@ export function describeProjectSettings(
   if (project === undefined) {
     return { backLabel, body: { kind: 'unknown', message: `No project ${id} is registered.` } };
   }
-  return { backLabel, body: describeReady(project, save) };
+  return { backLabel, body: describeReady(project, save, vibeSave) };
 }
 
-function describeReady(project: ProjectResponse, save: ProjectSettingsSave): ProjectSettingsBody {
+function describeReady(
+  project: ProjectResponse,
+  save: ProjectSettingsSave,
+  vibeSave: ProjectSettingsSave,
+): ProjectSettingsBody {
   const { paused, checkoutPath } = project;
   const saving = save.kind === 'saving';
   const idleLabel = paused ? 'Unpause project' : 'Pause project';
@@ -67,6 +80,7 @@ function describeReady(project: ProjectResponse, save: ProjectSettingsSave): Pro
     paused,
     statusLabel: paused ? 'Paused' : 'Active',
     action: { label: saving ? savingLabel : idleLabel, saving },
+    vibeMode: describeVibeMode(project.vibeMode, vibeSave),
     ...(paused && { note: 'No new runs start automatically. Running runs finish.' }),
     ...(error !== undefined && { error }),
   };
@@ -76,4 +90,17 @@ function describeSaveError(save: ProjectSettingsSave): string | undefined {
   if (save.kind !== 'failed') return undefined;
   if (save.message !== '') return save.message;
   return save.status === undefined ? '' : `HTTP ${save.status}`;
+}
+
+function describeVibeMode(on: boolean, save: ProjectSettingsSave): VibeModeDescription {
+  const saving = save.kind === 'saving';
+  const idleLabel = on ? 'Turn off vibe mode' : 'Turn on vibe mode';
+  const savingLabel = on ? 'Turning off…' : 'Turning on…';
+  const error = describeSaveError(save);
+  return {
+    on,
+    statusLabel: on ? 'On' : 'Off',
+    action: { label: saving ? savingLabel : idleLabel, saving },
+    ...(error !== undefined && { error }),
+  };
 }

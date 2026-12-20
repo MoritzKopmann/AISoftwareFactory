@@ -22,6 +22,11 @@ const ready: Extract<ProjectSettingsBody, { kind: 'ready' }> = {
   paused: false,
   statusLabel: 'Active',
   action: { label: 'Pause project', saving: false },
+  vibeMode: {
+    on: false,
+    statusLabel: 'Off',
+    action: { label: 'Turn on vibe mode', saving: false },
+  },
 };
 
 describe('ProjectSettingsView', () => {
