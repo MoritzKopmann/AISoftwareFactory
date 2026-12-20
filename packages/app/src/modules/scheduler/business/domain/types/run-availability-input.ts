@@ -9,6 +9,7 @@ export type RunAvailabilityInput = {
   readonly projectOnboarded: boolean;
   readonly trigger: 'manual' | 'auto';
   readonly projectPaused: boolean;
+  readonly projectVibeMode: boolean;
   readonly lastRunEndedAt?: string;
   /** Set while a usage limit pauses all work: the time it resets. */
   readonly usagePausedUntil?: string;

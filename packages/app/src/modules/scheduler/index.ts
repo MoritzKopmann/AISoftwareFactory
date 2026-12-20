@@ -71,7 +71,7 @@ export function createSchedulerModule(
   },
   overrides: Partial<SchedulerInfrastructure> = {},
 ): SchedulerModule {
-  const { events, logger, projects, skills, tickets, agentRuns, usage } = dependencies;
+  const { events, logger, clock, projects, skills, tickets, agentRuns, usage } = dependencies;
   const infrastructure: SchedulerInfrastructure = {
     pullRequestMerges: new GhCliPullRequestMerges(),
     ...overrides,
@@ -98,6 +98,7 @@ export function createSchedulerModule(
     runPort,
     ticketPort,
     projectPort,
+    clock,
     logger,
   });
 

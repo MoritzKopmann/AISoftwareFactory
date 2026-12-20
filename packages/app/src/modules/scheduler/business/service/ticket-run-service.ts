@@ -75,6 +75,7 @@ export class TicketRunService {
       projectOnboarded: project?.onboarded === true,
       trigger,
       projectPaused: project?.paused === true,
+      projectVibeMode: project?.vibeMode === true,
       ...(usagePausedUntil === undefined ? {} : { usagePausedUntil }),
     });
   }

@@ -12,6 +12,7 @@ import {
   fakeProjectsApi,
   fakeSkillsApi,
 } from './testing/fake-scheduler-apis.js';
+import { FakeClock } from '../../shared/testing/fake-clock.js';
 import { FakePullRequestMerges } from './testing/fake-scheduler-ports.js';
 
 const approvedTicket = buildTicketDto({
@@ -55,6 +56,7 @@ describe('createSchedulerModule', () => {
         tickets,
         agentRuns,
         usage,
+        clock: new FakeClock('2026-09-29T10:00:00.000Z'),
       },
       { pullRequestMerges },
     );
@@ -88,6 +90,10 @@ describe('createSchedulerModule', () => {
     expect(agentRuns.calls).toEqual(['start moritz/aisf #138']);
   });
 
+  it('should build without error when given a clock', () => {
+    expect(scheduler.routes).toBeDefined();
+  });
+
   it('should answer 409 when the ticket is not available to run', async () => {
     tickets = new FakeTicketsApi(buildTicketDto({ status: 'backlog' }));
     scheduler = createSchedulerModule({
@@ -98,6 +104,7 @@ describe('createSchedulerModule', () => {
       tickets,
       agentRuns,
       usage: new FakeUsageApi(),
+      clock: new FakeClock('2026-09-29T10:00:00.000Z'),
     });
 
     const response = await scheduler.routes.request('/api/projects/moritz/aisf/tickets/138/runs', {
@@ -246,6 +253,7 @@ describe('createSchedulerModule', () => {
       tickets,
       agentRuns,
       usage: new FakeUsageApi(),
+      clock: new FakeClock('2026-09-29T10:00:00.000Z'),
     });
 
     const response = await scheduler.routes.request('/api/projects/moritz/aisf/ideas', {

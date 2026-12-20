@@ -12,9 +12,14 @@ export function determineRunAvailability(input: RunAvailabilityInput): RunAvaila
     lastRunEndedAt,
     trigger,
     projectPaused,
+    projectVibeMode,
     usagePausedUntil,
   } = input;
-  if (ticket === undefined || ticket.hasOpenBlocker || !isRunnableTicket(ticket, lastRunEndedAt)) {
+  if (
+    ticket === undefined ||
+    ticket.hasOpenBlocker ||
+    !isRunnableTicket(ticket, lastRunEndedAt, projectVibeMode)
+  ) {
     return { kind: 'absent' };
   }
   if (trigger === 'auto') {
@@ -69,7 +74,11 @@ function findAutoBlock(ticket: SchedulableTicket, projectPaused: boolean): strin
   return undefined;
 }
 
-function isRunnableTicket(ticket: SchedulableTicket, lastRunEndedAt: string | undefined): boolean {
+function isRunnableTicket(
+  ticket: SchedulableTicket,
+  lastRunEndedAt: string | undefined,
+  projectVibeMode: boolean,
+): boolean {
   if (ticket.status === 'idea' || ticket.status === 'plan') {
     return true;
   }
@@ -77,7 +86,10 @@ function isRunnableTicket(ticket: SchedulableTicket, lastRunEndedAt: string | un
     return false;
   }
   if (ticket.status === 'in-review') {
-    return !isOnboardTicket(ticket) && needsRework(ticket.openPullRequest, lastRunEndedAt);
+    return (
+      !isOnboardTicket(ticket) &&
+      needsRework(ticket.openPullRequest, lastRunEndedAt, projectVibeMode)
+    );
   }
   return ticket.status === 'ready';
 }
@@ -93,13 +105,23 @@ function isOnboardTicket(ticket: SchedulableTicket): boolean {
 function needsRework(
   pullRequest: OpenPullRequest | undefined,
   lastRunEndedAt: string | undefined,
+  projectVibeMode: boolean,
 ): boolean {
   if (pullRequest === undefined) {
     return false;
   }
   return (
-    pullRequest.mergeable === 'conflicting' || hasUnansweredReview(pullRequest, lastRunEndedAt)
+    pullRequest.mergeable === 'conflicting' ||
+    hasFailingChecksInVibeMode(pullRequest, projectVibeMode) ||
+    hasUnansweredReview(pullRequest, lastRunEndedAt)
   );
+}
+
+function hasFailingChecksInVibeMode(
+  pullRequest: OpenPullRequest,
+  projectVibeMode: boolean,
+): boolean {
+  return projectVibeMode && pullRequest.checks === 'failing';
 }
 
 function hasUnansweredReview(

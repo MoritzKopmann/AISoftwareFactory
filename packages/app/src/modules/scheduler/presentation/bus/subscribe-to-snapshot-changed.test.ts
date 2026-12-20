@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { subscribeToSnapshotChanged } from './subscribe-to-snapshot-changed.js';
 import type { ReviewedTicket } from '../../business/domain/types/reviewed-ticket.js';
+import { FakeClock } from '../../../../shared/testing/fake-clock.js';
 import { MergeService } from '../../business/service/merge-service.js';
 import type { DomainEvents } from '../../../../shared/event-bus.js';
 import { InMemoryEventBus } from '../../../../shared/in-memory-event-bus.js';
@@ -45,6 +46,7 @@ function buildSubject() {
     runPort: new FakeRunPort(),
     ticketPort: new FakeTicketPort(undefined, [], [approvedTicket]),
     projectPort: new FakeProjectPort(),
+    clock: new FakeClock('2026-09-29T10:00:00.000Z'),
     logger,
   });
   const unsubscribe = subscribeToSnapshotChanged(bus, mergeService, logger);

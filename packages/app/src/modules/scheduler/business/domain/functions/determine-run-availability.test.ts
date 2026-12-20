@@ -27,6 +27,7 @@ function buildInput(overrides: Partial<RunAvailabilityInput> = {}): RunAvailabil
     projectOnboarded: true,
     trigger: 'manual',
     projectPaused: false,
+    projectVibeMode: false,
     ...overrides,
   };
 }
@@ -56,6 +57,7 @@ describe('determineRunAvailability', () => {
       projectOnboarded: true,
       trigger: 'manual',
       projectPaused: false,
+      projectVibeMode: false,
     };
 
     expect(determineRunAvailability(input)).toEqual({ kind: 'absent' });
@@ -408,6 +410,30 @@ describe('determineRunAvailability', () => {
 
       expect(determineRunAvailability(reworkInput({ openPullRequest }))).toEqual({
         kind: 'available',
+      });
+    });
+
+    it('should be available when vibe mode is on and the pull request checks are failing', () => {
+      const openPullRequest = {
+        approved: false,
+        mergeable: 'mergeable' as const,
+        checks: 'failing' as const,
+      };
+
+      expect(
+        determineRunAvailability(reworkInput({ openPullRequest }, { projectVibeMode: true })),
+      ).toEqual({ kind: 'available' });
+    });
+
+    it('should be absent when vibe mode is off and the pull request checks are failing', () => {
+      const openPullRequest = {
+        approved: false,
+        mergeable: 'mergeable' as const,
+        checks: 'failing' as const,
+      };
+
+      expect(determineRunAvailability(reworkInput({ openPullRequest }))).toEqual({
+        kind: 'absent',
       });
     });
 
