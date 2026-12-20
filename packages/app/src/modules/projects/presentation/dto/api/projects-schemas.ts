@@ -5,10 +5,11 @@ export const addProjectRequestSchema = z.object({
 });
 export type AddProjectRequest = z.infer<typeof addProjectRequestSchema>;
 
-export const setProjectPausedRequestSchema = z.object({
-  paused: z.boolean(),
-});
-export type SetProjectPausedRequest = z.infer<typeof setProjectPausedRequestSchema>;
+export const patchProjectRequestSchema = z.union([
+  z.object({ paused: z.boolean(), vibeMode: z.boolean().optional() }),
+  z.object({ paused: z.boolean().optional(), vibeMode: z.boolean() }),
+]);
+export type PatchProjectRequest = z.infer<typeof patchProjectRequestSchema>;
 
 export const contractPreflightReportSchema = z.object({
   passed: z.boolean(),
@@ -23,6 +24,7 @@ export const projectResponseSchema = z.object({
   checkoutPath: z.string(),
   addedAt: z.string(),
   paused: z.boolean(),
+  vibeMode: z.boolean(),
   contract: contractPreflightReportSchema,
 });
 export type ProjectResponse = z.infer<typeof projectResponseSchema>;

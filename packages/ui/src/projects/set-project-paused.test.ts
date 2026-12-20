@@ -8,6 +8,7 @@ const project: ProjectResponse = {
   checkoutPath: '/checkouts/n',
   addedAt: '2026-01-01T00:00:00Z',
   paused: true,
+  vibeMode: false,
   contract: { passed: true, missingSlots: [], missingKeys: [] },
 };
 

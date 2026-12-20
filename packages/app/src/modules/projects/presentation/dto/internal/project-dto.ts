@@ -6,5 +6,6 @@ export type ProjectDto = {
   readonly checkoutPath: string;
   readonly addedAt: string;
   readonly paused: boolean;
+  readonly vibeMode: boolean;
   readonly contract: ContractPreflightReportDto;
 };
