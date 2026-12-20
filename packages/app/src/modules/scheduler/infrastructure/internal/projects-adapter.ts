@@ -12,6 +12,7 @@ export class ProjectsAdapter implements ProjectPort {
           repository: project.repository,
           onboarded: project.contract.passed,
           paused: project.paused,
+          vibeMode: project.vibeMode,
         };
   }
 }

@@ -9,4 +9,9 @@ export interface TicketPort {
   create(repository: RepositoryReference, idea: IdeaDraft): Promise<number>;
   begin(projectId: string, ticketNumber: number): Promise<void>;
   revert(projectId: string, ticketNumber: number): Promise<void>;
+  flagStuck(projectId: string, ticketNumber: number, reason: string): Promise<void>;
+  pullRequestChecks(
+    projectId: string,
+    pullRequestNumber: number,
+  ): Promise<'passing' | 'failing' | 'pending' | 'none'>;
 }

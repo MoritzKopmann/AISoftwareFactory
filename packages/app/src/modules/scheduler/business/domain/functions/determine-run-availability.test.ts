@@ -322,6 +322,7 @@ describe('determineRunAvailability', () => {
       status: 'in-review',
       openPullRequest: {
         approved: false,
+        checks: 'none' as const,
         mergeable: 'mergeable',
         lastReviewActivityAt: '2026-10-18T10:00:00Z',
       },
@@ -354,6 +355,7 @@ describe('determineRunAvailability', () => {
     it('should be absent when the review activity came before the last run ended', () => {
       const openPullRequest = {
         approved: false,
+        checks: 'none' as const,
         mergeable: 'mergeable' as const,
         lastReviewActivityAt: '2026-10-18T08:59:59Z',
       };
@@ -366,6 +368,7 @@ describe('determineRunAvailability', () => {
     it('should be absent when the activity is in the same second as the run end but earlier', () => {
       const openPullRequest = {
         approved: false,
+        checks: 'none' as const,
         mergeable: 'mergeable' as const,
         lastReviewActivityAt: '2026-10-18T09:00:00Z',
       };
@@ -386,6 +389,7 @@ describe('determineRunAvailability', () => {
     it('should be absent when the pull request is approved and has no conflict', () => {
       const openPullRequest = {
         approved: true,
+        checks: 'none' as const,
         mergeable: 'mergeable' as const,
         lastReviewActivityAt: '2026-10-18T10:00:00Z',
       };
@@ -396,7 +400,11 @@ describe('determineRunAvailability', () => {
     });
 
     it('should be available when the pull request conflicts, also when approved', () => {
-      const openPullRequest = { approved: true, mergeable: 'conflicting' as const };
+      const openPullRequest = {
+        approved: true,
+        mergeable: 'conflicting' as const,
+        checks: 'none' as const,
+      };
 
       expect(determineRunAvailability(reworkInput({ openPullRequest }))).toEqual({
         kind: 'available',
@@ -412,7 +420,11 @@ describe('determineRunAvailability', () => {
     });
 
     it('should be disabled as stuck when a stuck ticket has a conflicting pull request', () => {
-      const openPullRequest = { approved: false, mergeable: 'conflicting' as const };
+      const openPullRequest = {
+        approved: false,
+        mergeable: 'conflicting' as const,
+        checks: 'none' as const,
+      };
 
       expect(determineRunAvailability(reworkInput({ openPullRequest, stuck: true }))).toEqual({
         kind: 'disabled',
@@ -451,6 +463,7 @@ describe('determineRunAvailability', () => {
       types: ['ui'],
       openPullRequest: {
         approved: false,
+        checks: 'none' as const,
         mergeable: 'mergeable',
         lastReviewActivityAt: '2026-10-18T10:00:00Z',
       },

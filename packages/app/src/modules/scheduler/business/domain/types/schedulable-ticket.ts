@@ -4,6 +4,7 @@ import type { TicketType } from '../../../../../shared/ticket-type/ticket-type.j
 export type OpenPullRequest = {
   readonly approved: boolean;
   readonly mergeable: 'mergeable' | 'conflicting' | 'unknown';
+  readonly checks: 'passing' | 'failing' | 'pending' | 'none';
   readonly lastReviewActivityAt?: string;
 };
 

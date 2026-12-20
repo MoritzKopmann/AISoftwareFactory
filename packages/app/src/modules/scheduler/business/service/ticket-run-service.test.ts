@@ -66,7 +66,9 @@ function buildIdeaSubject(
 ) {
   const runPort = new FakeRunPort();
   const project =
-    'project' in options ? options.project : { repository, onboarded: true, paused: false };
+    'project' in options
+      ? options.project
+      : { repository, onboarded: true, paused: false, vibeMode: false };
   const subject = buildSubject({
     runPort,
     projectPort: { find: async () => project },
@@ -167,7 +169,12 @@ describe('TicketRunService', () => {
 
     it('should be disabled when the project is not onboarded', async () => {
       const { service } = buildSubject({
-        projectPort: new FakeProjectPort({ repository, onboarded: false, paused: false }),
+        projectPort: new FakeProjectPort({
+          repository,
+          onboarded: false,
+          paused: false,
+          vibeMode: false,
+        }),
       });
 
       expect(await service.readAvailability('moritz/aisf', 138)).toEqual({
@@ -412,6 +419,7 @@ describe('TicketRunService', () => {
         number,
         status,
         types,
+        stuck: false,
         closingPullRequests: [],
       }));
 
@@ -501,7 +509,7 @@ describe('TicketRunService', () => {
 
     it('should start nothing when the project is paused', async () => {
       const { service, runPort } = buildDueSubject([leaf7], {
-        project: { repository, onboarded: true, paused: true },
+        project: { repository, onboarded: true, paused: true, vibeMode: false },
       });
       runPort.activeTicketNumbers = [15];
 
@@ -512,7 +520,7 @@ describe('TicketRunService', () => {
 
     it('should still start a manual run when the project is paused', async () => {
       const { service, runPort } = buildDueSubject([leaf7], {
-        project: { repository, onboarded: true, paused: true },
+        project: { repository, onboarded: true, paused: true, vibeMode: false },
       });
 
       await service.start(project, 7);
@@ -610,7 +618,7 @@ describe('TicketRunService', () => {
 
     it('should throw RunNotAvailableError and create nothing when the project is not onboarded', async () => {
       const { service, ticketPort } = buildIdeaSubject({
-        project: { repository, onboarded: false, paused: false },
+        project: { repository, onboarded: false, paused: false, vibeMode: false },
       });
 
       await expect(service.startIdeaSession('moritz/aisf', 'x')).rejects.toThrow(
@@ -780,7 +788,15 @@ describe('TicketRunService', () => {
         ticketPort: new FakeTicketPort(
           readyLeaf,
           [readyLeaf],
-          [{ number: readyLeaf.number, status: 'ready', types: [], closingPullRequests: [] }],
+          [
+            {
+              number: readyLeaf.number,
+              status: 'ready',
+              types: [],
+              stuck: false,
+              closingPullRequests: [],
+            },
+          ],
         ),
       });
 
@@ -1054,7 +1070,12 @@ describe('TicketRunService', () => {
 
   describe('startOnboarding', () => {
     const onboardTicket = { ...readyLeaf, number: 501, types: ['onboard' as const] };
-    const notOnboarded: SchedulerProject = { repository, onboarded: false, paused: false };
+    const notOnboarded: SchedulerProject = {
+      repository,
+      onboarded: false,
+      paused: false,
+      vibeMode: false,
+    };
 
     function buildOnboardingSubject(
       options: { project?: SchedulerProject; open?: ReadonlyArray<ReviewedTicket> } = {},
@@ -1085,7 +1106,7 @@ describe('TicketRunService', () => {
 
     it('should create nothing and start no run when the project is onboarded and the trigger is project-added', async () => {
       const { service, runPort, ticketPort } = buildOnboardingSubject({
-        project: { repository, onboarded: true, paused: false },
+        project: { repository, onboarded: true, paused: false, vibeMode: false },
       });
 
       await service.startOnboarding('moritz/aisf', 'project-added');
@@ -1096,7 +1117,7 @@ describe('TicketRunService', () => {
 
     it('should throw a ConflictError and create nothing when the project is onboarded and the trigger is manual', async () => {
       const { service, runPort, ticketPort } = buildOnboardingSubject({
-        project: { repository, onboarded: true, paused: false },
+        project: { repository, onboarded: true, paused: false, vibeMode: false },
       });
 
       await expect(service.startOnboarding('moritz/aisf', 'manual')).rejects.toThrow(
@@ -1111,6 +1132,7 @@ describe('TicketRunService', () => {
         number: 9,
         status: 'ready',
         types: ['onboard'],
+        stuck: false,
         closingPullRequests: [],
       };
       const { service, ticketPort } = buildOnboardingSubject({ open: [open] });
@@ -1126,6 +1148,7 @@ describe('TicketRunService', () => {
         number: 9,
         status: 'ready',
         types: ['onboard'],
+        stuck: false,
         closingPullRequests: [],
       };
       const { service, ticketPort } = buildOnboardingSubject({ open: [open] });

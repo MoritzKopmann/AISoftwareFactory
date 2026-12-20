@@ -4,6 +4,7 @@ export type SchedulerProject = {
   readonly repository: RepositoryReference;
   readonly onboarded: boolean;
   readonly paused: boolean;
+  readonly vibeMode: boolean;
 };
 
 export interface ProjectPort {

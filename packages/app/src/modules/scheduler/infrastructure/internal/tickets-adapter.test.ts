@@ -98,6 +98,7 @@ describe('TicketsAdapter', () => {
       expect(found?.openPullRequest).toEqual({
         approved: false,
         mergeable: 'conflicting',
+        checks: 'none',
         lastReviewActivityAt: '2026-10-18T10:00:00Z',
       });
     });
@@ -110,7 +111,11 @@ describe('TicketsAdapter', () => {
 
       const found = await new TicketsAdapter(new FakeTicketsApi(ticket)).find('moritz/aisf', 7);
 
-      expect(found?.openPullRequest).toEqual({ approved: false, mergeable: 'mergeable' });
+      expect(found?.openPullRequest).toEqual({
+        approved: false,
+        mergeable: 'mergeable',
+        checks: 'none',
+      });
     });
 
     it('should take the open pull request when another one is merged', async () => {
@@ -152,10 +157,60 @@ describe('TicketsAdapter', () => {
       expect(found).not.toHaveProperty('openPullRequest');
     });
 
+    it('should carry the checks of the open pull request when it has them', async () => {
+      const ticket = buildTicketDto({
+        number: 5,
+        closingPullRequests: [buildClosingPullRequestDto({ state: 'OPEN', checks: 'failing' })],
+      });
+
+      const found = await new TicketsAdapter(new FakeTicketsApi(ticket)).find('p', 5);
+
+      expect(found?.openPullRequest?.checks).toBe('failing');
+    });
+
     it('should return undefined when the ticket is unknown', async () => {
       const adapter = new TicketsAdapter(new FakeTicketsApi());
 
       expect(await adapter.find('moritz/aisf', 999)).toBeUndefined();
+    });
+  });
+
+  describe('list', () => {
+    it('should carry stuck when the open ticket is stuck', async () => {
+      const tickets = new FakeTicketsApi();
+      tickets.openTicketDtos = [buildTicketDto({ number: 5, stuck: true })];
+
+      const listed = await new TicketsAdapter(tickets).list('p');
+
+      expect(listed.find(({ number }) => number === 5)?.stuck).toBe(true);
+    });
+
+    it('should not carry stuck when the open ticket is not stuck', async () => {
+      const tickets = new FakeTicketsApi();
+      tickets.openTicketDtos = [buildTicketDto({ number: 5 })];
+
+      const listed = await new TicketsAdapter(tickets).list('p');
+
+      expect(listed[0]?.stuck).toBe(false);
+    });
+  });
+
+  describe('flagStuck', () => {
+    it('should pass the flag to tickets when called', async () => {
+      const tickets = new FakeTicketsApi();
+
+      await new TicketsAdapter(tickets).flagStuck('p', 5, 'r');
+
+      expect(tickets.calls).toEqual(['flagStuck p #5 r']);
+    });
+  });
+
+  describe('pullRequestChecks', () => {
+    it('should return the checks tickets reports when called', async () => {
+      const tickets = new FakeTicketsApi();
+      tickets.checks = 'pending';
+
+      expect(await new TicketsAdapter(tickets).pullRequestChecks('p', 7)).toBe('pending');
     });
   });
 
