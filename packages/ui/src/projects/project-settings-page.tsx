@@ -7,6 +7,8 @@ import {
 } from './describe-project-settings.js';
 import { loadProjects } from './load-projects.js';
 import { setProjectPaused } from './set-project-paused.js';
+import { setProjectVibeMode } from './set-project-vibe-mode.js';
+import { VibeModeControl } from './vibe-mode-control.js';
 
 const skeletonBars: ReadonlyArray<{ readonly width: string | number; readonly height: number }> = [
   { width: '60%', height: 14 },
@@ -19,6 +21,7 @@ type ProjectSettingsViewProps = {
   readonly description: ProjectSettingsDescription;
   readonly onRetry: () => void;
   readonly onToggle: () => void;
+  readonly onToggleVibeMode: () => void;
 };
 
 export function ProjectSettingsView({
@@ -26,6 +29,7 @@ export function ProjectSettingsView({
   description,
   onRetry,
   onToggle,
+  onToggleVibeMode,
 }: ProjectSettingsViewProps) {
   const { backLabel, body } = description;
   if (body.kind === 'unknown') {
@@ -99,6 +103,7 @@ export function ProjectSettingsView({
               <p>{body.error}</p>
             </div>
           )}
+          <VibeModeControl description={body.vibeMode} onToggle={onToggleVibeMode} />
         </>
       )}
     </main>
@@ -108,6 +113,7 @@ export function ProjectSettingsView({
 export function ProjectSettingsPage({ id }: { readonly id: string }) {
   const [load, setLoad] = useState<ProjectSettingsLoad>({ kind: 'loading' });
   const [save, setSave] = useState<ProjectSettingsSave>({ kind: 'idle' });
+  const [vibeSave, setVibeSave] = useState<ProjectSettingsSave>({ kind: 'idle' });
   const [reloadToken, setReloadToken] = useState(0);
 
   useEffect(() => {
@@ -150,12 +156,38 @@ export function ProjectSettingsPage({ id }: { readonly id: string }) {
     );
   };
 
+  const toggleVibeMode = async () => {
+    const project =
+      load.kind === 'loaded' ? load.projects.find((candidate) => candidate.id === id) : undefined;
+    if (project === undefined) return;
+    setVibeSave({ kind: 'saving' });
+    const outcome = await setProjectVibeMode(id, !project.vibeMode, (url, requestInit) =>
+      fetch(url, requestInit),
+    );
+    if (outcome.kind === 'saved') {
+      setLoad({
+        kind: 'loaded',
+        projects: (load.kind === 'loaded' ? load.projects : []).map((candidate) =>
+          candidate.id === id ? outcome.project : candidate,
+        ),
+      });
+      setVibeSave({ kind: 'idle' });
+      return;
+    }
+    setVibeSave(
+      outcome.status === undefined
+        ? { kind: 'failed', message: outcome.message }
+        : { kind: 'failed', message: outcome.message, status: outcome.status },
+    );
+  };
+
   return (
     <ProjectSettingsView
       id={id}
-      description={describeProjectSettings(id, load, save)}
+      description={describeProjectSettings(id, load, save, vibeSave)}
       onRetry={retry}
       onToggle={() => void toggle()}
+      onToggleVibeMode={() => void toggleVibeMode()}
     />
   );
 }

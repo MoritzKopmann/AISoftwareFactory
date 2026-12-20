@@ -12,6 +12,7 @@ function render(body: ProjectSettingsBody): string {
       description={{ backLabel: 'postcards', body }}
       onRetry={ignore}
       onToggle={ignore}
+      onToggleVibeMode={ignore}
     />,
   );
 }
@@ -91,5 +92,28 @@ describe('ProjectSettingsView', () => {
   it('should announce the save error through an alert when saving failed', () => {
     const markup = render({ ...ready, error: 'Project acme/postcards is not registered.' });
     expect(markup).toMatch(/role="alert"[^>]*>.*Project acme\/postcards is not registered\./);
+  });
+
+  it('should show the vibe mode switch in its own block after the pause error when ready', () => {
+    const markup = render({ ...ready, error: 'Pause failed.' });
+
+    expect(markup).toContain('role="switch"');
+    expect(markup.indexOf('Pause failed.')).toBeLessThan(markup.indexOf('role="switch"'));
+  });
+
+  it('should show the vibe mode error beside the switch and not the pause one when only vibe mode failed', () => {
+    const markup = render({ ...ready, vibeMode: { ...ready.vibeMode, error: 'Vibe failed.' } });
+
+    expect(markup).toContain('Vibe failed.');
+    expect(markup.match(/role="alert"/g)).toHaveLength(1);
+    expect(markup).not.toContain('aria-disabled');
+  });
+
+  it('should show no switch when loading, load failed or the project is unknown', () => {
+    expect(render({ kind: 'loading' })).not.toContain('role="switch"');
+    expect(render({ kind: 'load-failed', message: 'm', detail: 'd' })).not.toContain(
+      'role="switch"',
+    );
+    expect(render({ kind: 'unknown', message: 'u' })).not.toContain('role="switch"');
   });
 });

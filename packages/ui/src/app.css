@@ -3278,8 +3278,49 @@ details:not([open]) .t-hide {
   justify-items: start;
 }
 
-.btn .shape.acc {
+.btn .shape.acc,
+.switch .shape.acc {
   color: var(--accent);
+}
+
+.switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  color: var(--text);
+  font: 600 var(--text-size) / var(--line) var(--font-ui);
+  cursor: pointer;
+}
+
+.switch-track {
+  flex: none;
+  box-sizing: border-box;
+  width: 26px;
+  height: 14px;
+  border: 1px solid var(--muted);
+  border-radius: var(--radius-switch);
+  background: linear-gradient(var(--muted), var(--muted)) 2px 50% / 8px 8px no-repeat;
+}
+
+.switch[aria-checked='true'] .switch-track {
+  border-color: var(--text);
+  background: linear-gradient(var(--surface), var(--surface)) calc(100% - 2px) 50% / 8px 8px
+    no-repeat var(--text);
+}
+
+.switch-state {
+  font-weight: 400;
+  font-size: var(--text-size-sm);
+  color: var(--muted);
+}
+
+.switch[aria-disabled='true'] {
+  color: var(--muted);
+  cursor: not-allowed;
 }
 
 .page-title {
