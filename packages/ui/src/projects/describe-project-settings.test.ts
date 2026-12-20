@@ -2,14 +2,14 @@ import { describe, expect, it } from 'vitest';
 import type { ProjectResponse } from '@aisf/app/api-schemas/projects-schemas.js';
 import { describeProjectSettings } from './describe-project-settings.js';
 
-function project(paused: boolean): ProjectResponse {
+function project(paused: boolean, vibeMode = false): ProjectResponse {
   return {
     id: 'acme/postcards',
     repository: { owner: 'acme', name: 'postcards' },
     checkoutPath: '/checkouts/postcards',
     addedAt: '2026-01-01T00:00:00Z',
     paused,
-    vibeMode: false,
+    vibeMode,
     contract: { passed: true, missingSlots: [], missingKeys: [] },
   };
 }
@@ -61,6 +61,11 @@ describe('describeProjectSettings', () => {
       paused: false,
       statusLabel: 'Active',
       action: { label: 'Pause project', saving: false },
+      vibeMode: {
+        on: false,
+        statusLabel: 'Off',
+        action: { label: 'Turn on vibe mode', saving: false },
+      },
     });
   });
 
@@ -76,6 +81,11 @@ describe('describeProjectSettings', () => {
       paused: true,
       statusLabel: 'Paused',
       action: { label: 'Unpause project', saving: false },
+      vibeMode: {
+        on: false,
+        statusLabel: 'Off',
+        action: { label: 'Turn on vibe mode', saving: false },
+      },
       note: 'No new runs start automatically. Running runs finish.',
     });
   });
@@ -116,6 +126,11 @@ describe('describeProjectSettings', () => {
       paused: false,
       statusLabel: 'Active',
       action: { label: 'Pause project', saving: false },
+      vibeMode: {
+        on: false,
+        statusLabel: 'Off',
+        action: { label: 'Turn on vibe mode', saving: false },
+      },
       error: 'Project acme/postcards is not registered.',
     });
   });
@@ -127,5 +142,47 @@ describe('describeProjectSettings', () => {
       { kind: 'failed', message: '', status: 500 },
     );
     expect(description.body).toMatchObject({ error: 'HTTP 500' });
+  });
+
+  it('should say vibe mode is on and offer to turn it off when the project has vibe mode', () => {
+    const description = describeProjectSettings(
+      'acme/postcards',
+      { kind: 'loaded', projects: [project(false, true)] },
+      idle,
+    );
+
+    expect(description.body).toMatchObject({
+      vibeMode: {
+        on: true,
+        statusLabel: 'On',
+        action: { label: 'Turn off vibe mode', saving: false },
+      },
+    });
+  });
+
+  it('should show vibe mode saving and leave the pause action alone when a vibe mode save is in flight', () => {
+    const description = describeProjectSettings(
+      'acme/postcards',
+      { kind: 'loaded', projects: [project(false, true)] },
+      idle,
+      { kind: 'saving' },
+    );
+
+    expect(description.body).toMatchObject({
+      action: { label: 'Pause project', saving: false },
+      vibeMode: { on: true, action: { label: 'Turning off…', saving: true } },
+    });
+  });
+
+  it('should show the vibe mode error and not the pause error when a vibe mode save failed', () => {
+    const description = describeProjectSettings(
+      'acme/postcards',
+      { kind: 'loaded', projects: [project(false)] },
+      idle,
+      { kind: 'failed', message: 'Boom.', status: 500 },
+    );
+
+    expect(description.body).toMatchObject({ vibeMode: { error: 'Boom.' } });
+    expect(description.body).not.toHaveProperty('error');
   });
 });
