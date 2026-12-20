@@ -140,11 +140,12 @@ The oracle is the mock's PNG: render the mock once, render the build, look, comp
 ### R1. Detect
 
 - Goal: decide whether the in-review ticket is rework.
-- Actions: find the PR via `closedByPullRequestsReferences`. It is rework when exactly one open PR exists, it has no `approved` label unless it conflicts, and at least one holds:
+- Actions: find the PR via `closedByPullRequestsReferences`. It is rework when exactly one open PR exists, it has no `approved` label unless it conflicts or its checks fail, and at least one holds:
   - it conflicts with `origin/main` (GitHub `mergeable` is `CONFLICTING`; `UNKNOWN` counts as no conflict, as in the app),
   - it has review activity after `--since` (a review with text or comments, or a PR conversation comment); without `--since` this trigger does not apply,
-  - it has unresolved review threads.
-- Uses: `aisf:github-issue` (issue read), `gh pr view`, `gh api graphql` (`reviewThreads`).
+  - it has unresolved review threads,
+  - the PR's checks fail (the `statusCheckRollup.state` of its head commit is `FAILURE` or `ERROR`, as in the app; pending or no checks do not count).
+- Uses: `aisf:github-issue` (issue read), `gh pr view`, `gh api graphql` (`reviewThreads`, `statusCheckRollup`).
 - Done: rework or not rework is decided.
 - Output: the PR number, and which triggers hold.
 - Exits:
