@@ -87,6 +87,10 @@ function createSubject(runningTicketNumbers: ReadonlyArray<number> = []) {
       module.internal.beginAnswer(projectId, ticketNumber),
     revertAnswer: (projectId: string, ticketNumber: number) =>
       module.internal.revertAnswer(projectId, ticketNumber),
+    flagStuck: (projectId: string, ticketNumber: number, reason: string) =>
+      module.internal.flagStuck(projectId, ticketNumber, reason),
+    pullRequestChecks: (projectId: string, pullRequestNumber: number) =>
+      module.internal.pullRequestChecks(projectId, pullRequestNumber),
     createIdea: (
       repository: { owner: string; name: string },
       idea: Parameters<typeof module.internal.createIdea>[1],
@@ -256,6 +260,31 @@ describe('createTicketsModule', () => {
         'readState',
         'setSecondaryState #5 waiting on',
       ]);
+    });
+  });
+
+  describe('flagStuck', () => {
+    it('should record stuck and a comment with the reason when flagStuck is called through the facade', async () => {
+      const { tickets, ticketStatusWrites } = createSubject();
+
+      await tickets.flagStuck('owner/name', 5, 'r');
+
+      expect(ticketStatusWrites.calls).toContain('setSecondaryState #5 stuck on');
+      expect(ticketStatusWrites.calls.some((call) => call.startsWith('comment #5'))).toBe(true);
+    });
+  });
+
+  describe('pullRequestChecks', () => {
+    it('should return passing when the ticket source answers passing for the pull request', async () => {
+      const { tickets, ticketSource } = createSubject();
+      await tickets.start();
+      ticketSource.checksToReturn = 'passing';
+
+      const checks = await tickets.pullRequestChecks('owner/name', 7);
+
+      expect(checks).toBe('passing');
+      expect(ticketSource.checksRequests.map((request) => request.pullRequestNumber)).toEqual([7]);
+      tickets.stop();
     });
   });
 
