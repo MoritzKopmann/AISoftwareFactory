@@ -14,7 +14,13 @@ export class TicketsAdapter implements TicketPort {
   constructor(
     private readonly tickets: Pick<
       TicketsApi,
-      'ticket' | 'openTickets' | 'createIdea' | 'beginAnswer' | 'revertAnswer'
+      | 'ticket'
+      | 'openTickets'
+      | 'createIdea'
+      | 'beginAnswer'
+      | 'revertAnswer'
+      | 'flagStuck'
+      | 'pullRequestChecks'
     >,
   ) {}
 
@@ -45,7 +51,13 @@ export class TicketsAdapter implements TicketPort {
   }
 
   async list(projectId: string): Promise<ReadonlyArray<ReviewedTicket>> {
-    return this.tickets.openTickets(projectId);
+    return this.tickets.openTickets(projectId).map((ticket) => ({
+      number: ticket.number,
+      status: ticket.status,
+      types: ticket.types,
+      stuck: ticket.stuck,
+      closingPullRequests: ticket.closingPullRequests,
+    }));
   }
 
   create(repository: RepositoryReference, idea: IdeaDraft): Promise<number> {
@@ -66,6 +78,17 @@ export class TicketsAdapter implements TicketPort {
   revert(projectId: string, ticketNumber: number): Promise<void> {
     return this.tickets.revertAnswer(projectId, ticketNumber);
   }
+
+  flagStuck(projectId: string, ticketNumber: number, reason: string): Promise<void> {
+    return this.tickets.flagStuck(projectId, ticketNumber, reason);
+  }
+
+  pullRequestChecks(
+    projectId: string,
+    pullRequestNumber: number,
+  ): Promise<'passing' | 'failing' | 'pending' | 'none'> {
+    return this.tickets.pullRequestChecks(projectId, pullRequestNumber);
+  }
 }
 
 function toOpenPullRequest(
@@ -81,6 +104,7 @@ function toOpenPullRequest(
   return {
     approved: pullRequest.approved,
     mergeable: pullRequest.mergeable,
+    checks: pullRequest.checks,
     ...(pullRequest.lastReviewActivityAt === undefined
       ? {}
       : { lastReviewActivityAt: pullRequest.lastReviewActivityAt }),

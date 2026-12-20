@@ -14,7 +14,7 @@ const mergeablePullRequest: ClosingPullRequest = {
 };
 
 function inReviewTicket(...closingPullRequests: ClosingPullRequest[]): ReviewedTicket {
-  return { number: 140, status: 'in-review', types: [], closingPullRequests };
+  return { number: 140, status: 'in-review', types: [], stuck: false, closingPullRequests };
 }
 
 describe('findMergeablePullRequests', () => {

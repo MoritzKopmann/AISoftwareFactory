@@ -68,7 +68,7 @@ export function buildClosingPullRequestDto(
   };
 }
 
-export function fakeProjectsApi(paused = false): Pick<ProjectsApi, 'list'> {
+export function fakeProjectsApi(paused = false, vibeMode = false): Pick<ProjectsApi, 'list'> {
   return {
     list: async () => [
       {
@@ -77,7 +77,7 @@ export function fakeProjectsApi(paused = false): Pick<ProjectsApi, 'list'> {
         checkoutPath: '/checkout',
         addedAt: '2026-09-29T08:00:00.000Z',
         paused,
-        vibeMode: false,
+        vibeMode,
         contract: { passed: true, missingSlots: [], missingKeys: [] },
       },
     ],
@@ -98,12 +98,19 @@ export function fakeSkillsApi(): Pick<SkillsApi, 'runsBlocked'> {
 
 export class FakeTicketsApi implements Pick<
   TicketsApi,
-  'ticket' | 'openTickets' | 'beginAnswer' | 'revertAnswer' | 'createIdea'
+  | 'ticket'
+  | 'openTickets'
+  | 'beginAnswer'
+  | 'revertAnswer'
+  | 'createIdea'
+  | 'flagStuck'
+  | 'pullRequestChecks'
 > {
   readonly calls: string[] = [];
   openTicketDtos: ReadonlyArray<TicketDto> = [];
   beginFailure: Error | undefined;
   syncState: 'ok' | 'failed' = 'ok';
+  checks: 'passing' | 'failing' | 'pending' | 'none' = 'none';
 
   constructor(private readonly ticketDto: TicketDto | undefined = buildTicketDto()) {}
 
@@ -142,6 +149,14 @@ export class FakeTicketsApi implements Pick<
 
   async revertAnswer(projectId: string, ticketNumber: number): Promise<void> {
     this.calls.push(`revert ${projectId} #${ticketNumber}`);
+  }
+
+  async flagStuck(projectId: string, ticketNumber: number, reason: string): Promise<void> {
+    this.calls.push(`flagStuck ${projectId} #${ticketNumber} ${reason}`);
+  }
+
+  async pullRequestChecks(): Promise<'passing' | 'failing' | 'pending' | 'none'> {
+    return this.checks;
   }
 
   async createIdea(

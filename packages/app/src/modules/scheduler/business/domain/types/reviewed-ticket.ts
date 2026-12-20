@@ -6,5 +6,6 @@ export type ReviewedTicket = {
   readonly number: number;
   readonly status: TicketStatus;
   readonly types: ReadonlyArray<TicketType>;
+  readonly stuck: boolean;
   readonly closingPullRequests: ReadonlyArray<ClosingPullRequest>;
 };

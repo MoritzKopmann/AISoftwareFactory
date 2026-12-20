@@ -43,7 +43,13 @@ export function createSchedulerModule(
     readonly skills: Pick<SkillsApi, 'runsBlocked'>;
     readonly tickets: Pick<
       TicketsApi,
-      'ticket' | 'openTickets' | 'beginAnswer' | 'revertAnswer' | 'createIdea'
+      | 'ticket'
+      | 'openTickets'
+      | 'beginAnswer'
+      | 'revertAnswer'
+      | 'createIdea'
+      | 'flagStuck'
+      | 'pullRequestChecks'
     >;
     readonly agentRuns: Pick<
       AgentRunsApi,

@@ -186,6 +186,7 @@ export class FakeProjectPort implements ProjectPort {
       repository,
       onboarded: true,
       paused: false,
+      vibeMode: false,
     },
   ) {}
 
@@ -227,5 +228,13 @@ export class FakeTicketPort implements TicketPort {
 
   async revert(projectId: string, ticketNumber: number): Promise<void> {
     this.calls.push(`revert ${projectId} #${ticketNumber}`);
+  }
+
+  async flagStuck(projectId: string, ticketNumber: number, reason: string): Promise<void> {
+    this.calls.push(`flagStuck ${projectId} #${ticketNumber} ${reason}`);
+  }
+
+  async pullRequestChecks(): Promise<'passing' | 'failing' | 'pending' | 'none'> {
+    return 'none';
   }
 }

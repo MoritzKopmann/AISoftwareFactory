@@ -29,7 +29,9 @@ function buildSubject(
   const usagePort = new FakeUsagePort();
   usagePort.pausedUntilValue = options.pausedUntil;
   const project =
-    'project' in options ? options.project : { repository, onboarded: true, paused: false };
+    'project' in options
+      ? options.project
+      : { repository, onboarded: true, paused: false, vibeMode: false };
   const gate = new SessionStartGate(
     project === undefined ? { find: async () => undefined } : new FakeProjectPort(project),
     new FakeSkillPort(options.runsBlocked),
@@ -117,7 +119,7 @@ describe('AppRunService', () => {
     it.each([
       [
         'not onboarded',
-        { project: { repository, onboarded: false, paused: false } },
+        { project: { repository, onboarded: false, paused: false, vibeMode: false } },
         'The project is not onboarded',
       ],
       ['blocked by the skill check', { runsBlocked: { blocked: true as const, reason: 'X' } }, 'X'],
@@ -131,7 +133,7 @@ describe('AppRunService', () => {
 
     it('should start when the project is paused', async () => {
       const { service, runPort } = buildSubject({
-        project: { repository, onboarded: true, paused: true },
+        project: { repository, onboarded: true, paused: true, vibeMode: false },
       });
 
       await service.press('octo/app');

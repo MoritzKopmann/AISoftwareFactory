@@ -15,5 +15,11 @@ describe('ProjectsAdapter', () => {
 
       expect(await adapter.find('moritz/aisf')).toMatchObject({ paused: false });
     });
+
+    it('should report vibe mode when the project has it on', async () => {
+      const adapter = new ProjectsAdapter(fakeProjectsApi(false, true));
+
+      expect(await adapter.find('moritz/aisf')).toMatchObject({ vibeMode: true });
+    });
   });
 });
