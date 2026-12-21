@@ -13,7 +13,7 @@ export type SchedulerModuleDependencies = {
 
 export type SchedulerModule = {
   readonly routes: Hono;
-  /** Empty: the `snapshot.changed` and `watch.updated` subscriptions register in the factory. */
+  /** Empty: the `project.added` and `watch.updated` subscriptions register in the factory. */
   readonly jobs: Jobs;
   readonly internal: SchedulerApi;
 };

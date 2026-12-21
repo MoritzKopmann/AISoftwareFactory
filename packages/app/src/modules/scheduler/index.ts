@@ -1,6 +1,7 @@
 import type { PullRequestMerges } from './business/port/github/pull-request-merges.js';
 import { AppRunService } from './business/service/app-run-service.js';
 import { MergeService } from './business/service/merge-service.js';
+import { PollService } from './business/service/poll-service.js';
 import { SessionStartGate } from './business/service/session-start-gate.js';
 import { TicketRunService } from './business/service/ticket-run-service.js';
 import { GhCliPullRequestMerges } from './infrastructure/github/gh-cli-pull-request-merges.js';
@@ -11,7 +12,6 @@ import { SkillsAdapter } from './infrastructure/internal/skills-adapter.js';
 import { TicketsAdapter } from './infrastructure/internal/tickets-adapter.js';
 import { createSchedulerRoutes } from './presentation/api/scheduler-routes.js';
 import { subscribeToProjectAdded } from './presentation/bus/subscribe-to-project-added.js';
-import { subscribeToSnapshotChanged } from './presentation/bus/subscribe-to-snapshot-changed.js';
 import { subscribeToWatchUpdated } from './presentation/bus/subscribe-to-watch-updated.js';
 import { SchedulerFacade } from './presentation/internal/scheduler-facade.js';
 import type {
@@ -102,9 +102,10 @@ export function createSchedulerModule(
     logger,
   });
 
-  subscribeToSnapshotChanged(events, mergeService, logger);
+  const pollService = new PollService({ ticketRunService, mergeService, logger });
+
   subscribeToProjectAdded(events, ticketRunService, logger);
-  subscribeToWatchUpdated(events, ticketRunService, logger);
+  subscribeToWatchUpdated(events, pollService);
 
   return {
     routes: createSchedulerRoutes({ ticketRunService, appRunService }),
