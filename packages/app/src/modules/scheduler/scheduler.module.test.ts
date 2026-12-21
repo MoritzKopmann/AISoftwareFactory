@@ -220,15 +220,26 @@ describe('createSchedulerModule', () => {
     expect((failure as Error).constructor).toBe(ConflictError);
   });
 
-  it('should rebase-merge an approved pull request when snapshot.changed is emitted', async () => {
+  it('should rebase-merge an approved pull request when watch.updated is emitted', async () => {
+    bus.emit('watch.updated', {
+      projectId: 'moritz/aisf',
+      changed: false,
+      polledAt: '2026-10-17T10:00:00.000Z',
+    });
+
+    await vi.waitFor(() => expect(pullRequestMerges.calls).toEqual(['merge #201 abc123']));
+  });
+
+  it('should not merge when snapshot.changed is emitted', async () => {
     bus.emit('snapshot.changed', {
       projectId: 'moritz/aisf',
       addedTicketNumbers: [],
       changedTicketNumbers: [140],
       removedTicketNumbers: [],
     });
+    await new Promise((resolve) => setImmediate(resolve));
 
-    await vi.waitFor(() => expect(pullRequestMerges.calls).toEqual(['merge #201 abc123']));
+    expect(pullRequestMerges.calls).toEqual([]);
   });
 
   it('should start a run for the ready leaf when watch.updated is emitted', async () => {
