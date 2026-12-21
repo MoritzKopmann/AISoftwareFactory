@@ -172,7 +172,16 @@ function buildSchedulerModule(
   usage: UsageApi,
   logger: Logger,
 ): SchedulerModule {
-  return createSchedulerModule({ events, projects, skills, tickets, agentRuns, usage, logger });
+  return createSchedulerModule({
+    events,
+    projects,
+    skills,
+    tickets,
+    agentRuns,
+    usage,
+    logger,
+    clock: new SystemClock(),
+  });
 }
 
 export type ApplicationOptions = {

@@ -230,11 +230,28 @@ export class FakeTicketPort implements TicketPort {
     this.calls.push(`revert ${projectId} #${ticketNumber}`);
   }
 
+  flagStuckFailure: Error | undefined;
+
   async flagStuck(projectId: string, ticketNumber: number, reason: string): Promise<void> {
+    if (this.flagStuckFailure !== undefined) {
+      const failure = this.flagStuckFailure;
+      this.flagStuckFailure = undefined;
+      throw failure;
+    }
     this.calls.push(`flagStuck ${projectId} #${ticketNumber} ${reason}`);
   }
 
-  async pullRequestChecks(): Promise<'passing' | 'failing' | 'pending' | 'none'> {
-    return 'none';
+  freshChecks: 'passing' | 'failing' | 'pending' | 'none' = 'none';
+  freshChecksFailure: Error | undefined;
+
+  async pullRequestChecks(
+    projectId: string,
+    pullRequestNumber: number,
+  ): Promise<'passing' | 'failing' | 'pending' | 'none'> {
+    this.calls.push(`pullRequestChecks ${projectId} #${pullRequestNumber}`);
+    if (this.freshChecksFailure !== undefined) {
+      throw this.freshChecksFailure;
+    }
+    return this.freshChecks;
   }
 }
