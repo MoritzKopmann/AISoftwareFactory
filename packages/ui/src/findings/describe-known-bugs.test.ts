@@ -12,7 +12,7 @@ import {
   buildTicketlessFindingResponse,
 } from './testing/fixtures/finding-response.js';
 
-const projectId = 'MoritzKopmann/postkarte';
+const projectId = 'acme/postcards';
 const answeredAt = new Date(2026, 8, 30, 9, 41, 12).toISOString();
 
 const noPresses: ReadonlyMap<number, FindingPress> = new Map();
@@ -150,7 +150,7 @@ describe('describeKnownBugs', () => {
           chipTone: 'danger',
           summary: 'The retry counter is never reset.',
           location: 'packages/app/src/retry-policy.ts:42',
-          source: { label: '#56', href: '#/projects/MoritzKopmann/postkarte/tickets/56' },
+          source: { label: '#56', href: '#/projects/acme/postcards/tickets/56' },
         },
       ],
     });
@@ -317,7 +317,7 @@ describe('describeKnownBugs', () => {
     expect(rowAction(description, 7)).toEqual({
       kind: 'created',
       ticketLabel: '#212',
-      ticketHref: '#/projects/MoritzKopmann/postkarte/tickets/212',
+      ticketHref: '#/projects/acme/postcards/tickets/212',
     });
   });
 

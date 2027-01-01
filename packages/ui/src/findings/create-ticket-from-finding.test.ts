@@ -13,17 +13,13 @@ function answerWith(status: number, body: unknown = ticketed): () => Promise<Res
 describe('createTicketFromFinding', () => {
   it("should post to the finding's ticket route and return the created ticket number when the route answers 200", async () => {
     const requests: RequestRecord[] = [];
-    const outcome = await createTicketFromFinding(
-      'MoritzKopmann/postkarte',
-      7,
-      (url, requestInit) => {
-        requests.push({ url, method: requestInit.method });
-        return answerWith(200)();
-      },
-    );
+    const outcome = await createTicketFromFinding('acme/postcards', 7, (url, requestInit) => {
+      requests.push({ url, method: requestInit.method });
+      return answerWith(200)();
+    });
 
     expect(requests).toEqual([
-      { url: '/api/projects/MoritzKopmann/postkarte/findings/7/ticket', method: 'POST' },
+      { url: '/api/projects/acme/postcards/findings/7/ticket', method: 'POST' },
     ]);
     expect(outcome).toEqual({ kind: 'created', ticketNumber: 212 });
   });

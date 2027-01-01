@@ -15,13 +15,13 @@ const project: ProjectResponse = {
 describe('setProjectPaused', () => {
   it("should patch the project's route under its owner and name with the paused flag as JSON", async () => {
     const requests: { url: string; requestInit: RequestInit }[] = [];
-    await setProjectPaused('MoritzKopmann/postkarte', true, (url, requestInit) => {
+    await setProjectPaused('acme/postcards', true, (url, requestInit) => {
       requests.push({ url, requestInit });
       return Promise.resolve(Response.json(project));
     });
     expect(requests).toEqual([
       {
-        url: '/api/projects/MoritzKopmann/postkarte',
+        url: '/api/projects/acme/postcards',
         requestInit: {
           method: 'PATCH',
           headers: { 'Content-Type': 'application/json' },
