@@ -44,13 +44,13 @@ in the diff, for the implement run to handle. It fixes none of them.
 
 ### 2. Hunt
 
-- **Goal**: every breach of `project-architecture` and `code-rules` in the diff found.
-- **Actions**: walk `project-architecture` (including every rule file it points to), then `code-rules`, rule by rule. Hold every changed line, new file and new name against every rule. Not the rules that come to mind: all of them. Read the surrounding code where a rule depends on it.
+- **Goal**: every breach of `project-architecture` and `code-rules` in the diff found, except those on the **Unresolved** list.
+- **Actions**: walk `project-architecture` (including every rule file it points to), then `code-rules`, rule by rule. Hold every changed line, new file and new name against every rule. Not the rules that come to mind: all of them. Read the surrounding code where a rule depends on it. Skip a breach already on the **Unresolved** list: no later pass hunts it again.
 - **Uses**: `project-architecture`, `code-rules`.
 - **Done**: every rule held against every changed line.
 - **Exits**:
-  - breaches found → 3
-  - a full pass finds nothing → 4
+  - the hunt found a breach that is not on the Unresolved list → 3
+  - the hunt found no breach outside the Unresolved list → 4
 
 ### 3. Fix
 
@@ -59,11 +59,12 @@ in the diff, for the implement run to handle. It fixes none of them.
   - **Behaviour stays.** Every acceptance criterion in the spec holds afterwards. Tests move and get renamed with the code they cover. Never delete an assertion, loosen a matcher or skip a test.
   - **Architecture beats the spec.** Where the spec names a path, class type, name or contract that breaks a rule, follow the rule and report the deviation.
   - **Architecture only. No simplification, no bug fix, no new behaviour.**
-  - **Stay green.** After fixing, run `test` and `analyze` from the `aisf-toolchain` block; both clean. A fix you can't land green: revert it whole and report it as unresolved.
+  - **Stay green.** After fixing, run `test` and `analyze` from the `aisf-toolchain` block; both clean. A fix you can't land green: revert it whole and put its breach on the **Unresolved** list.
 - **Uses**: `project-toolchain`.
-- **Done**: every breach fixed or reverted; `test` and `analyze` clean.
+- **Done**: every breach of this hunt is fixed or on the Unresolved list; `test` and `analyze` clean.
+- **Output**: the Fixed, Deviates from spec and Unresolved lines so far.
 - **Exits**:
-  - every breach fixed or reverted, `test` and `analyze` clean → 2; no other step runs before 3 is reached again
+  - every breach of this hunt is fixed or on the Unresolved list, `test` and `analyze` clean → 2; no other step runs before 3 is reached again. The Fixed, Deviates from spec and Unresolved lines carry over; nothing is void.
 
 ### 4. Suspect
 
