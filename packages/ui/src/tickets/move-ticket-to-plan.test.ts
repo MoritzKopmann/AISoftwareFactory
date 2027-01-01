@@ -6,12 +6,12 @@ type RequestRecord = { readonly url: string; readonly method: string | undefined
 describe('moveTicketToPlan', () => {
   it("should post to the ticket's move-to-plan under the project's owner and name", async () => {
     const requests: RequestRecord[] = [];
-    await moveTicketToPlan('MoritzKopmann/postkarte', 57, (url, requestInit) => {
+    await moveTicketToPlan('acme/postcards', 57, (url, requestInit) => {
       requests.push({ url, method: requestInit.method });
       return Promise.resolve(new Response(null, { status: 204 }));
     });
     expect(requests).toEqual([
-      { url: '/api/projects/MoritzKopmann/postkarte/tickets/57/move-to-plan', method: 'POST' },
+      { url: '/api/projects/acme/postcards/tickets/57/move-to-plan', method: 'POST' },
     ]);
   });
 

@@ -11,24 +11,24 @@ function answerWith(status: number, body: unknown = { findings }): () => Promise
 describe('fetchFindings', () => {
   it("should ask for the findings under the project's owner and name", async () => {
     const requestedUrls: string[] = [];
-    await fetchFindings('MoritzKopmann/postkarte', (url) => {
+    await fetchFindings('acme/postcards', (url) => {
       requestedUrls.push(url);
       return answerWith(200)();
     });
-    expect(requestedUrls).toEqual(['/api/projects/MoritzKopmann/postkarte/findings']);
+    expect(requestedUrls).toEqual(['/api/projects/acme/postcards/findings']);
   });
 
   it("should ask for only one ticket's findings when given a ticket number", async () => {
     const requestedUrls: string[] = [];
     await fetchFindings(
-      'MoritzKopmann/postkarte',
+      'acme/postcards',
       (url) => {
         requestedUrls.push(url);
         return answerWith(200)();
       },
       56,
     );
-    expect(requestedUrls).toEqual(['/api/projects/MoritzKopmann/postkarte/findings?ticket=56']);
+    expect(requestedUrls).toEqual(['/api/projects/acme/postcards/findings?ticket=56']);
   });
 
   it('should return the findings as an answer when the route answers 200', async () => {

@@ -9,7 +9,7 @@ export function buildTicketlessFindingResponse(
 ): FindingResponse {
   return {
     id: 1,
-    projectId: 'MoritzKopmann/postkarte',
+    projectId: 'acme/postcards',
     runId: 'run-1',
     kind: 'bug',
     location: 'packages/app/src/modules/uploads/domain/retry-policy.ts:42',

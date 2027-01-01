@@ -16,12 +16,12 @@ function answerWith(status: number, body: unknown = response): () => Promise<Res
 describe('fetchTicketImages', () => {
   it("should ask for the ticket's images under the project's owner and name", async () => {
     const requestedUrls: string[] = [];
-    await fetchTicketImages('MoritzKopmann/postkarte', 41, (url) => {
+    await fetchTicketImages('acme/postcards', 41, (url) => {
       requestedUrls.push(url);
       return answerWith(200)();
     });
 
-    expect(requestedUrls).toEqual(['/api/projects/MoritzKopmann/postkarte/tickets/41/images']);
+    expect(requestedUrls).toEqual(['/api/projects/acme/postcards/tickets/41/images']);
   });
 
   it('should hold both names and URLs when the route returns two images', async () => {

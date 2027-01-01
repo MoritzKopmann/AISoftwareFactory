@@ -15,11 +15,11 @@ function answerWith(status: number, body: unknown = response): () => Promise<Res
 describe('fetchBoardOutcome', () => {
   it('should ask for the project board under its owner and name', async () => {
     const requestedUrls: string[] = [];
-    await fetchBoardOutcome('MoritzKopmann/postkarte', (url) => {
+    await fetchBoardOutcome('acme/postcards', (url) => {
       requestedUrls.push(url);
       return answerWith(200)();
     });
-    expect(requestedUrls).toEqual(['/api/projects/MoritzKopmann/postkarte/board']);
+    expect(requestedUrls).toEqual(['/api/projects/acme/postcards/board']);
   });
 
   it('should return the parsed response as an answer when the route answers 200', async () => {

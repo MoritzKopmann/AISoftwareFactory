@@ -10,13 +10,13 @@ function answerWith(status: number): () => Promise<Response> {
 describe('dismissFinding', () => {
   it("should post to the finding's dismiss route and return dismissed when the route answers 200", async () => {
     const requests: RequestRecord[] = [];
-    const outcome = await dismissFinding('MoritzKopmann/postkarte', 7, (url, requestInit) => {
+    const outcome = await dismissFinding('acme/postcards', 7, (url, requestInit) => {
       requests.push({ url, method: requestInit.method });
       return answerWith(200)();
     });
 
     expect(requests).toEqual([
-      { url: '/api/projects/MoritzKopmann/postkarte/findings/7/dismiss', method: 'POST' },
+      { url: '/api/projects/acme/postcards/findings/7/dismiss', method: 'POST' },
     ]);
     expect(outcome).toEqual({ kind: 'dismissed' });
   });

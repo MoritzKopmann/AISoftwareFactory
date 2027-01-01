@@ -10,12 +10,12 @@ function answerWith(status: number, body: unknown): () => Promise<Response> {
 describe('startTicketRun', () => {
   it("should post to the ticket's runs under the project's owner and name", async () => {
     const requests: RequestRecord[] = [];
-    await startTicketRun('MoritzKopmann/postkarte', 56, (url, requestInit) => {
+    await startTicketRun('acme/postcards', 56, (url, requestInit) => {
       requests.push({ url, method: requestInit.method });
       return answerWith(201, { id: 'run-1', startedAt: '2026-09-30T10:00:00Z' })();
     });
     expect(requests).toEqual([
-      { url: '/api/projects/MoritzKopmann/postkarte/tickets/56/runs', method: 'POST' },
+      { url: '/api/projects/acme/postcards/tickets/56/runs', method: 'POST' },
     ]);
   });
 

@@ -11,7 +11,7 @@ import {
   buildTicketResponse,
 } from '../board/testing/fixtures/ticket-response.js';
 
-const projectId = 'MoritzKopmann/postkarte';
+const projectId = 'acme/postcards';
 
 function answered(ticket: TicketResponse): TicketPageOutcome {
   return {
@@ -69,7 +69,7 @@ describe('describeTicketPage', () => {
   it('should name the ticket and the project without a retry when the ticket is not found', () => {
     expect(describeTicketPage({ kind: 'not-found' }, projectId, 999)).toEqual({
       kind: 'not-found',
-      message: "#999 isn't a ticket in MoritzKopmann/postkarte.",
+      message: "#999 isn't a ticket in acme/postcards.",
     });
   });
 
@@ -77,7 +77,7 @@ describe('describeTicketPage', () => {
     const ticket = buildTicketResponse({
       number: 36,
       title: 'Envelope flip animation',
-      url: 'https://github.com/MoritzKopmann/postkarte/issues/36',
+      url: 'https://github.com/acme/postcards/issues/36',
       status: 'closed',
     });
 
@@ -90,7 +90,7 @@ describe('describeTicketPage', () => {
       stuck: false,
       statusLabel: 'Closed',
       statusMark: { shape: '✓', tone: 'done', pulses: false },
-      url: 'https://github.com/MoritzKopmann/postkarte/issues/36',
+      url: 'https://github.com/acme/postcards/issues/36',
       body: '',
       runSkill: 'implement-ticket',
       typeChips: [],
@@ -240,7 +240,7 @@ describe('describeTicketPage', () => {
 
     expect(description).toMatchObject({
       parent: {
-        href: '#/projects/MoritzKopmann/postkarte/tickets/40',
+        href: '#/projects/acme/postcards/tickets/40',
         numberLabel: '#40',
         title: 'Small-screen polish',
       },
